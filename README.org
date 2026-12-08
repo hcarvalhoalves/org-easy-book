@@ -20,10 +20,11 @@ A sample PDF is attached to the [[https://github.com/hcarvalhoalves/org-easy-boo
 * Install
 
 #+begin_src emacs-lisp
-(package-vc-install "https://git.riq.net.br/org-easy-book.git")
+(package-vc-install
+ '(org-easy-book :url "https://git.riq.net.br/org-easy-book.git" :vc-backend Git))
 #+end_src
 
-or from the GitHub mirror, =https://github.com/hcarvalhoalves/org-easy-book=.
+or from the GitHub mirror: =(package-vc-install "https://github.com/hcarvalhoalves/org-easy-book")=.
 
 * A new book
 
