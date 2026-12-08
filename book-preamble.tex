@@ -1,0 +1,178 @@
+% Preamble of the printed book (book.el exports src/book.org to LaTeX with it).
+% The web version is styled by book.css instead.
+
+% ── Page: A4, two-sided. A 125mm text block (about 75 characters a line at
+% 11pt), with a wide outer margin that figures, tables and code may use
+\setstocksize{297mm}{210mm}
+\settrimmedsize{297mm}{210mm}{*}
+\setlrmarginsandblock{30mm}{55mm}{*}
+\setulmarginsandblock{25mm}{30mm}{*}
+\setheadfoot{\onelineskip}{2\onelineskip}
+\setheaderspaces{*}{8mm}{*}
+\checkandfixthelayout
+\newlength{\wideextra}\setlength{\wideextra}{25mm}  % figures: up to 150mm
+\newlength{\widewidth}\setlength{\widewidth}{\dimexpr\textwidth+\wideextra}  % book.el sizes images by it
+% (the plot font size in src/plots.py depends on this width)
+
+% ── Type
+\usepackage{amsmath,amssymb}
+\usepackage{fontspec}
+\input{../fonts}   % the font stack
+\usepackage{microtype}
+\usepackage{newunicodechar}
+\newunicodechar{ }{\,}   % narrow no-break space (450 nm): a thin, unbreakable space
+% Characters the text fonts may lack: set them from the math fonts. Add
+% any others a book needs
+\newunicodechar{≈}{\ensuremath{\approx}}
+\newunicodechar{γ}{\ensuremath{\gamma}}
+% Acronyms (book.el wraps every run of capitals in \acro): small caps from
+% the capitals, slightly letterspaced, in the serif text only. The sans of
+% captions, tables and running heads has no small caps: there they stay
+\makeatletter
+\DeclareRobustCommand\acro[1]{%
+  \edef\@tempa{\f@family}\edef\@tempb{\rmdefault}%
+  \ifx\@tempa\@tempb{\addfontfeatures{Letters=UppercaseSmallCaps, LetterSpace=4}#1}\else#1\fi}
+\makeatother
+\setlength{\emergencystretch}{2em}   % rather loose than overfull lines
+\linespread{1.06}                     % 11pt on about 14.5pt lines
+
+% ── Graphics, color and links
+\usepackage{graphicx}
+\graphicspath{{./}{../src/}}              % converted plots here, photos in the source
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{fadings}
+\definecolor{coverbg}{HTML}{1B2A3A}     % the cover colors, as in book.css
+\definecolor{coveraccent}{HTML}{F2C14E}
+\usepackage[hidelinks]{hyperref}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}  % text that wraps
+\usepackage{xurl}                     % long addresses break anywhere
+\usepackage{etoolbox}
+
+% ── Page breaks: never a single line of a paragraph alone at the head or
+% foot of a page; pages end where their text ends rather than stretching
+\widowpenalty=10000
+\clubpenalty=10000
+% Hyphenation: no hyphen at the foot of a page, hyphens on consecutive lines
+% and on a paragraph's next-to-last line strongly discouraged, and at least
+% two letters before a break and three after
+\brokenpenalty=10000
+\doublehyphendemerits=100000
+\finalhyphendemerits=50000
+\lefthyphenmin=2
+\righthyphenmin=3
+\raggedbottom
+
+% ── Floats: figures stay near their text. Larger shares of a page may be
+% figures, a page needs less text to take one, and only a page that is
+% mostly figures becomes a page of figures alone
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+
+% ── Index, built from the bold terms (book.el adds the entries)
+\usepackage{imakeidx}
+\makeindex[intoc, columns=2]
+
+% ── Chapters: a small spaced sans label over a large serif title
+\makechapterstyle{printbook}{%
+  \renewcommand*{\chapnamefont}{\sffamily\small\color{gray}}
+  \renewcommand*{\chapnumfont}{\chapnamefont}
+  \renewcommand*{\printchaptername}{{\chapnamefont\MakeUppercase{\chaptername}}}
+  \renewcommand*{\printchapternum}{{\chapnumfont\thechapter}}
+  \renewcommand*{\chaptitlefont}{\normalfont\huge}
+  \renewcommand*{\printchaptertitle}[1]{\raggedright\chaptitlefont ##1}
+  \setlength{\beforechapskip}{20mm}
+  \setlength{\afterchapskip}{12mm}
+  \setlength{\midchapskip}{2mm}}
+\chapterstyle{printbook}
+% A chapter's first words in small caps (book.el adds \leadin)
+\newcommand{\leadin}[1]{\textsc{#1}}
+\setsecheadstyle{\Large\bfseries\raggedright}
+\setsubsecheadstyle{\large\bfseries\raggedright}
+\settocdepth{section}
+% A chapter's entry in the contents never ends a page apart from its sections
+\renewcommand*{\cftchapterafterpnum}{\vadjust{\nobreak}}
+% Only chapters are numbered (after Org's own \setcounter{secnumdepth}), and
+% figures and tables run through the book, as on the web
+\AtBeginDocument{\setsecnumdepth{chapter}}
+% (memoir numbers them by chapter from \mainmatter, and restarts them at
+% \backmatter)
+\makeatletter
+\renewcommand\@memmain@floats{}
+\renewcommand\@memback@floats{}
+\makeatother
+\frenchspacing
+\strictpagecheck                      % wide blocks reach the outer margin
+
+% ── Running heads: the chapter title on the left page, the section on the
+% right, page numbers in the outer corner of the foot
+% The heads in letterspaced small caps, capitals included, as is traditional
+\nouppercaseheads
+\newcommand{\headfont}{\small\addfontfeatures{Letters={SmallCaps,UppercaseSmallCaps}, LetterSpace=6}}
+\makepagestyle{printbook}
+\makeevenhead{printbook}{\headfont\leftmark}{}{}
+\makeoddhead{printbook}{}{}{\headfont\rightmark}
+\makeevenfoot{printbook}{\thepage}{}{}
+\makeoddfoot{printbook}{}{}{\thepage}
+\makepsmarks{printbook}{%
+  \createmark{chapter}{left}{nonumber}{}{}
+  \createmark{section}{right}{nonumber}{}{}}
+\pagestyle{printbook}
+\aliaspagestyle{cleared}{empty}   % the blank pages before a right-hand page
+\aliaspagestyle{chapter}{plain}
+\makeevenfoot{plain}{\thepage}{}{}
+\makeoddfoot{plain}{}{}{\thepage}
+
+% ── Captions: sans, 9pt, set ragged right in a block narrower than the text
+% column and centered on it (plots.py sets the plot font size to match it)
+\captionnamefont{\sffamily\footnotesize}
+\captiontitlefont{\sffamily\footnotesize}
+\captiondelim{: }
+\captionwidth{105mm}
+\changecaptionwidth
+\captionstyle[\raggedright]{\raggedright}
+
+% ── Figures and tables (book.el wraps them in this environment) are centered
+% on the text column; one wider than it starts at the column's inner edge and
+% reaches into the outer margin, up to \widewidth. Its \centering is that one
+\newenvironment{wide}
+  {\checkoddpage
+   \ifoddpage\def\centering{\leftskip=0pt plus 1fil\rightskip=0pt plus 1fil minus\wideextra}%
+   \else\def\centering{\leftskip=0pt plus 1fil minus\wideextra\rightskip=0pt plus 1fil}\fi
+   \parindent=0pt\parfillskip=0pt\centering}
+  {\par}
+\newenvironment{widecode}   % with a blank line above and below
+  {\par\addvspace{\baselineskip}\begin{adjustwidth*}{0pt}{-\wideextra}}
+  {\end{adjustwidth*}\par\addvspace{\baselineskip}}
+
+% Tables in sans; the reference tables of the back matter are smaller
+\newcommand{\tablesize}{\small}
+\AtBeginEnvironment{tabular}{\sffamily\tablesize}
+\AtBeginEnvironment{tabularx}{\sffamily\tablesize}
+\usepackage{longtable}
+\AtBeginEnvironment{longtable}{\sffamily\tablesize}
+
+% Code listings: in \codefont (fonts.tex), at a size where 80 columns of a
+% 0.6em-wide monospace fill the 150mm of a wide block
+\makeatletter
+\renewcommand{\verbatim@font}{\fontsize{8.8}{11.5}\codefont}
+\makeatother
+
+% The copyright page: on the back of the title, at its foot
+\newenvironment{copyrightpage}
+  {\clearpage\thispagestyle{empty}\vspace*{\fill}\footnotesize
+   \setlength{\parindent}{0pt}\setlength{\parskip}{0.6em}}
+  {\clearpage}
+
+% Footnotes at the foot of the page, in a smaller size, numbered through the
+% book as on the web (Org refers to them by those numbers), and never split
+\counterwithout{footnote}{chapter}
+\interfootnotelinepenalty=10000
+\renewcommand{\footnotesize}{\fontsize{9}{11.5}\selectfont}

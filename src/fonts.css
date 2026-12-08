@@ -1,0 +1,26 @@
+/* The web's font stack (book.org links it before book.css). The printed
+   book's is in fonts.tex, the plots' in plots.py: keep the three in step.
+
+   --serif   the text
+   --sans    captions, tables, labels; the plots use the same typeface
+   --mono    code
+   --serif-x-height  the text font's x-height, as a fraction of its size:
+             captions and code are sized to match it (as Scale=MatchLowercase
+             does in print). Charter and Georgia: 0.48
+
+   Placeholders: fonts most systems have. To ship the book's own fonts, put
+   their WOFF2 files and licenses in fonts/ and declare them here; web.el
+   publishes the files this stylesheet names, and the licenses beside them:
+
+   @font-face { font-family: "My Serif"; src: url("fonts/MySerif-Regular.woff2") format("woff2");
+                font-weight: 400; font-style: normal; font-display: swap; }
+   @font-face { font-family: "My Serif"; src: url("fonts/MySerif-Italic.woff2") format("woff2");
+                font-weight: 400; font-style: italic; font-display: swap; }
+   ... bold, bold italic, and the sans and mono faces
+*/
+:root {
+  --serif: Charter, Georgia, serif;
+  --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, Menlo, Consolas, monospace;
+  --serif-x-height: 0.48;
+}

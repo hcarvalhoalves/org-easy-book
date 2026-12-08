@@ -1,0 +1,4 @@
+Font files the book ships, if any: WOFF/WOFF2 for the web (src/fonts.css),
+OTF for the printed book (fonts.tex) and the plots (src/plots.py), with each
+font's license beside them (web.el publishes the license files with the
+fonts). With the placeholder font stack, this folder is empty.

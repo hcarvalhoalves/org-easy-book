@@ -1,0 +1,100 @@
+#+TITLE: org-book-template
+
+A book written in one Org file and published twice: as a single web page,
+and as a printed book typeset with LuaLaTeX. Figures are drawn by Python code
+blocks in the book itself.
+
+=src/book.org= is a short sample book that shows every feature; its text
+explains them. Replace it with your own.
+
+* Requirements
+
+- Emacs with Org mode
+- Python 3, for the code blocks (=make venv= installs what they need)
+- TeX Live: LuaLaTeX, =latexmk=, memoir and the TeX Gyre and Latin Modern
+  fonts (the placeholder font stack)
+
+* Layout
+
+| Path                | What                                                         |
+|---------------------+--------------------------------------------------------------|
+| =src/=              | the book: =book.org=, images, =book.css=, =fonts.css=, =plots.py=, =fonts/= |
+| =build/=            | intermediate files: PNGs for LaTeX, the =.tex= and its aux files |
+| =dist/=             | the result: the web page with the files it uses, and the PDF |
+| =Makefile=          | the build                                                    |
+| =web.el=            | the web export (=org-publish=)                               |
+| =book.el=           | the print export (Org to LaTeX, adapted for the book)        |
+| =book-preamble.tex= | the printed book's design: page, type, chapters, captions    |
+| =fonts.tex=         | the printed book's font stack                                |
+
+* Build
+
+#+begin_example
+make venv      the Python environment of the code blocks (.venv)
+make web       dist/<name>.html and the files it uses
+make pdf       dist/<name>.pdf
+make all       both
+make install DEST=dir   copies dist/ to dir, to publish it
+make clean     removes build/ and dist/
+#+end_example
+
+=<name>= is =book.org='s =#+EXPORT_FILE_NAME=. Only files a page points to
+are published, so stale files in =src/= stay out of =dist/=.
+
+* Writing
+
+- *Parts.* Each top-level heading is a chapter. Headings with the property
+  =:HTML_CONTAINER_CLASS: front-matter= come before the chapters, and
+  =back-matter= after them (afterword, appendices, references, colophon). The
+  printed book's =\frontmatter=, =\mainmatter= and =\backmatter= follow them.
+- *Figures from code.* A Python block draws a figure and saves it with
+  =save()= from =src/plots.py=; Org keeps the file as the block's result.
+  Run blocks in Emacs (=C-c C-c=): the exports run no code, they use the
+  saved results. =book.org='s file variables point Org to =.venv=.
+- *Figure widths.* =#+ATTR_HTML: :width= in % of the figure column, or px of
+  its 828px. =book.el= converts it for print.
+- *Index.* Terms in bold where they are defined, and definition-list terms.
+  The printed book indexes them by page; the web's index is the result of a
+  code block in the Index heading (=:HTML_CONTAINER_CLASS: back-matter index=),
+  to run again after editing.
+- *References.* Entries are targets (=<<ref-knuth>>=), cited with links
+  (=[[ref-knuth][Knuth, 1984]]=).
+- *One format only.* =#+begin_export html= or =latex= blocks.
+- *Acronyms* are set in small caps in print; notation that isn't one goes in
+  =book-not-acronyms= (=book.el=).
+
+* Fonts
+
+The font stack is set once per format; keep the three in step:
+
+| File           | Format | Sets                                                     |
+|----------------+--------+----------------------------------------------------------|
+| =src/fonts.css= | web    | =--serif=, =--sans=, =--mono= and the text's x-height    |
+| =fonts.tex=    | print  | main, sans, mono, cover and code fonts                   |
+| =src/plots.py= | plots  | the sans font, and the scale print applies to it         |
+
+The placeholders need no font files. To ship the book's own fonts, put their
+files and licenses in =src/fonts/=: WOFF2 for the web, OTF for print and the
+plots. Each file shows how to load them from there, so the book needs no
+installed fonts; =web.el= publishes the font files and their licenses.
+
+* Plot text at the caption size
+
+Every plot is shown at the same width on the page, so its text prints at
+the same size only if every saved plot has the same content width: =save()=
+(from [[https://git.riq.net.br/pageplot.git][pageplot]]) rescales each figure until it is 9 inches wide. The base
+font size then makes plot text print at the caption size:
+
+#+begin_example
+font size = caption size × sans scale / (figure width on page / 9in)
+#+end_example
+
+=src/plots.py= documents where each number comes from. Change it with the
+caption size, the sans font or its scale, or the page design.
+
+* Tips
+
+- Code the reader can download: offer it as a zip. A web server may run a
+  =.py= file as a script instead of sending it.
+- The web page loads =fonts.css= and =book.css= with a =?v== version: raise
+  it when they change, so browsers fetch the new ones.

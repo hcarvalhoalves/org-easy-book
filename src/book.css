@@ -1,0 +1,182 @@
+/* Online-book layout for a single-page Org export: cover, contents, numbered
+   chapters, back matter (appendices, references) and notes. Org's markup is
+   used as is; .back-matter comes from the HTML_CONTAINER_CLASS property. */
+
+/* Base typography and layout: the book needs no other stylesheet. The rules
+   below override these where they differ. */
+body { margin: 0; hyphens: auto; font-size-adjust: ex-height from-font; }
+pre,code,tt,.mono { font-size-adjust: ex-height var(--serif-x-height); }
+a,a:visited { text-underline-offset: 0.15rem; }
+h1 { font-weight: normal; }
+p,figure,ul,ol,dl,table,hr { line-height: 1.45rem; }
+figcaption,table,.sans { font-size-adjust: ex-height var(--serif-x-height); }
+table { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1, "case" 1; }
+dt { font-size: 1.1rem; }
+dd { margin: 0 0 2rem; }
+figure,table,hr { margin: 0 auto 2rem; }
+img { max-width: 100%; }
+figure img { display: block; margin: auto; }
+table { border-top: solid 2px; border-bottom: solid 2px; border-collapse: collapse; }
+th { border-bottom: 1px solid; font-weight: normal; }
+th,td { vertical-align: text-bottom; padding: 0 1rem 0 0; }
+caption,figcaption { text-align: left; margin: 1rem 0; }
+header,footer { margin: 4rem auto; text-align: center; }
+
+/* Reading size and measure: an 18px base and a 36rem text column (about 75
+   characters a line). Figures extend slightly past the column, up to 46rem;
+   tables may reach 70% of the screen (never narrower than the text column).
+   Neither is wider than the screen, both are centered on the text, captions
+   stay within the text width, and a table wider than its box scrolls sideways
+   inside it. --figure and --wide are substituted where they are used, so
+   their 100% is the text column there. */
+/* The typefaces come from fonts.css (the font stack): --serif for the text,
+   --sans for captions, tables, labels and the plots (src/plots.py), --mono
+   for code */
+:root {
+  --cover-bg: #1b2a3a;       /* the cover colors (coverbg and coveraccent in */
+  --cover-accent: #f2c14e;   /* book-preamble.tex) */
+}
+body { font-family: var(--serif); }
+pre, code, tt, .mono { font-family: var(--mono); }
+
+html {
+  font-size: 18px; --text: 36rem;
+  --figure: min(100vw - 2rem, 46rem);
+  --wide: min(100vw - 2rem, max(70vw, 100%));
+}
+#content { max-width: var(--text); padding: 0 1rem; }
+figure { margin-left: calc((100% - var(--figure)) / 2); margin-right: calc((100% - var(--figure)) / 2); }
+/* Column headers on one line; the cells below wrap instead */
+th { white-space: nowrap; }
+
+/* Room above a figure, to set it apart from the text it follows */
+figure { margin-top: 2.5rem; }
+/* Headings are never hyphenated */
+h1, h2, h3, h4 { hyphens: manual; }
+
+/* Code listings take the figure width, in a smaller size, and scroll
+   sideways when a line is still too long */
+pre.src {
+  margin: 2.25rem calc((100% - var(--figure)) / 2); padding: 1.1rem 1.25rem;
+  font-size: 0.78rem; line-height: 1.45; overflow-x: auto;
+  background: #f6f7f8; border-radius: 4px;
+}
+/* Captions and tables in the typeface of the plots (plots.py) */
+figcaption, table, .sans { font-family: var(--sans); }
+/* Captions: ragged right, in a block narrower than the text (84% of it, the
+   105mm of 125mm in print) and centered on it */
+figcaption, table caption { max-width: calc(0.84 * var(--text)); margin-left: auto; margin-right: auto; }
+figcaption { font-size: 0.9rem; line-height: 1.45; }
+/* Tables in the text read at body size; the long reference tables of the
+   appendices are smaller. Table captions match figure captions. */
+table { font-size: 1rem; line-height: 1.4; }
+.back-matter table { font-size: 0.9rem; }
+table caption { font-size: 0.9rem; }
+/* Rules under the caption, not above it: on screen the table is a scrolling
+   block, so the base top and bottom rules move from the table to its rows */
+table { border-top: none; border-bottom: none; }
+table > :is(thead, tbody):first-of-type { border-top: 2px solid; }
+table > tbody:last-child { border-bottom: 2px solid; }
+table {
+  display: block; width: max-content; max-width: var(--wide); overflow-x: auto;
+  position: relative; left: 50%; transform: translateX(-50%); margin-left: 0; margin-right: 0;
+}
+/* Displayed equations wider than the screen (matrices on a phone) scroll too */
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width: 100%; min-width: 0 !important; }
+/* Addresses set as code are never hyphenated: a hyphen would read as part of them */
+code { hyphens: none; }
+/* Long URLs (DOIs in the references) may break anywhere rather than overflow */
+#content a { overflow-wrap: anywhere; }
+
+/* Cover: a tall photo beside a pale panel with the title, filling the first
+   screen (the first page, in print). On portrait screens the photo fills the
+   screen and the text sits over it, in white. */
+header.cover {
+  display: grid; grid-template-columns: auto 1fr; grid-template-rows: minmax(0, 1fr);
+  height: 100vh; height: 100svh; width: 100vw; margin: 0 0 0 calc(50% - 50vw);
+  background: var(--cover-bg); color: #fff;
+  font-family: var(--sans);
+}
+header.cover img { display: block; height: 100%; min-height: 0; width: auto; max-width: 55vw; aspect-ratio: 2 / 3; object-fit: cover; }
+.cover-panel { display: flex; flex-direction: column; justify-content: space-between; padding: 6vh 5vw 7vh; text-align: left; }
+.cover-label { margin: 0; padding-left: 0.8rem; border-left: 2px solid currentColor; font-size: 0.9rem; line-height: 1.3; }
+/* The title is a tower, one word a line (min-content breaks at every space),
+   as on the printed cover, sized to fit the screen's height and width */
+.cover-titles .title {
+  width: min-content;
+  margin: 0 0 1.5rem; text-align: left; color: inherit;
+  font-size: clamp(2rem, min(4.3vw, 8vh), 4.6rem); font-weight: 200; line-height: 1.12;
+  text-transform: uppercase; letter-spacing: 0.01em;
+}
+.cover-titles .author { margin: 0; color: var(--cover-accent); text-align: left; font-size: clamp(1.1rem, 1.7vw, 1.7rem); font-weight: 400; }
+@media screen and (max-aspect-ratio: 4/5) {
+  header.cover { grid-template-columns: 1fr; position: relative; color: #fff; }
+  header.cover img { position: absolute; inset: 0; width: 100%; max-width: none; }
+  .cover-panel { position: relative; padding: 4vh 6vw 8vh; background: linear-gradient(rgb(0 0 0 / 0.3), transparent 25%, transparent 50%, rgb(0 0 0 / 0.6)); }
+  .cover-titles .title { font-size: clamp(2rem, 9vw, 3rem); }
+}
+
+/* Copyright page: printed alone on the page after the cover, its text at the
+   foot as in a printed book; on screen the Colophon carries it instead */
+.copyright { display: none; }   /* the book's copyright page */
+
+/* Contents, right after the cover */
+#table-of-contents { max-width: 32rem; margin: 8rem auto 6rem; }
+#table-of-contents h2 { font-size: 0; visibility: hidden; text-align: center; margin-bottom: 2rem; }
+#table-of-contents h2::before { visibility: visible; content: "Contents"; font-size: 1.6rem; font-weight: normal; }
+#table-of-contents ul { list-style: none; padding: 0; margin: 0; }
+#text-table-of-contents > ul > li { margin-bottom: 1rem; font-size: 1.1rem; }
+#text-table-of-contents > ul > li > a { font-weight: bold; }
+#text-table-of-contents ul ul { margin: 0.3rem 0 0 1.4rem; font-size: 0.9rem; line-height: 1.5; }
+#table-of-contents a { color: inherit; text-decoration: none; }
+#table-of-contents a:hover { text-decoration: underline; text-decoration-skip-ink: all; }
+
+/* Chapters: a numbered opening, set apart like a new page */
+#content { counter-reset: chapter; }
+#content > .outline-2 { margin-top: 8rem; }
+#content > .outline-2:not(.back-matter, .front-matter) { counter-increment: chapter; }
+#content > .outline-2 > h2 { font-size: 2rem; font-weight: normal; margin-bottom: 2.5rem; }
+#content > .outline-2 > h2 .section-number-2 { display: none; }
+#content > .outline-2:not(.back-matter, .front-matter) > h2::before {
+  content: "Chapter " counter(chapter); display: block; margin-bottom: 0.5rem;
+  font-family: var(--sans); font-size: 0.85rem;
+  letter-spacing: 0.12em; text-transform: uppercase; color: #777;
+}
+
+/* Definition lists: the term in bold, its definition indented below it */
+dt { font-size: 1rem; font-weight: bold; }
+dd { margin: 0.1rem 0 0.8rem 1.5rem; }
+
+/* Notes */
+.footref { text-decoration: none; }
+sup { line-height: 0; }
+#footnotes { margin-top: 8rem; font-size: 0.9rem; }
+#footnotes h2 { font-size: 0; visibility: hidden; }
+#footnotes h2::before { visibility: visible; content: "Notes"; font-size: 2rem; font-weight: normal; }
+.footdef { display: flex; gap: 0.6rem; margin-bottom: 1rem; }
+/* The number never shrinks or wraps (two-digit numbers broke onto two lines
+   beside long notes), and all numbers share one width so the notes align */
+.footdef > sup { line-height: 1.45rem; flex: none; white-space: nowrap; min-width: 1.2em; text-align: right; }
+.footdef .footpara { margin: 0; }
+
+/* Index: an unbulleted list in two columns, each term with the sections
+   that define it */
+.index ul { list-style: none; padding-left: 0; columns: 2; column-gap: 2rem; font-size: 0.9rem; }
+.index li { break-inside: avoid; padding-left: 1em; text-indent: -1em; margin-bottom: 0.3rem; }
+@media (max-width: 36rem) { .index ul { columns: 1; } }
+
+/* References: an unbulleted list with hanging indents, as in a printed
+   bibliography */
+.references ul { list-style: none; padding-left: 0; font-size: 0.9rem; }
+.references li { padding-left: 2em; text-indent: -2em; margin-bottom: 0.6rem; }
+
+/* A way back to the contents from anywhere in the book */
+.contents-link {
+  position: fixed; top: 1rem; right: 1rem; z-index: 10; padding: 0.3rem 0.7rem;
+  font-family: var(--sans); font-size: 0.8rem;
+  color: inherit; text-decoration: none; background: rgba(255,255,255,0.9);
+  border: 1px solid #ccc; border-radius: 4px;
+}
+.contents-link:hover { border-color: #888; }
+
+/* The printed book is typeset with LaTeX (book.el), not printed from here */

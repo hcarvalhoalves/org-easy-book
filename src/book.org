@@ -1,0 +1,301 @@
+#+TITLE: Book Title
+#+SUBTITLE: (Draft)
+#+AUTHOR: Author Name
+#+EMAIL: author@example.com
+#+DATE: 2026-01-01
+#+EXPORT_FILE_NAME: book-title
+#+OPTIONS: toc:nil
+#+PROPERTY: header-args:python :results file :exports results :session py :cache yes
+#+html_doctype: html5
+#+options: html5-fancy:t html-preamble:nil html-postamble:nil title:nil toc:nil num:1
+#+html_head_extra: <link rel="stylesheet" href="fonts.css?v=1"/>
+#+html_head_extra: <link rel="stylesheet" href="book.css?v=1"/>
+
+#+begin_export html
+<header class="cover">
+<img src="cover.jpg?v=1" alt="">
+<div class="cover-panel">
+<p class="cover-label">Draft</p>
+<div class="cover-titles">
+<h1 class="title">Book Title</h1>
+<p class="author">Author Name</p>
+</div>
+</div>
+</header>
+#+end_export
+
+#+begin_export latex
+\frontmatter
+% The cover, as the web shows it on a portrait screen: the image fills the
+% page, darkened toward the top and the foot, under white type
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture, overlay]
+  \fill[coverbg] (current page.south west) rectangle (current page.north east);
+  \begin{scope}
+    \clip (current page.south west) rectangle (current page.north east);
+    \node[inner sep=0] at (current page.center) {\includegraphics[height=\paperheight]{cover.jpg}};
+  \end{scope}
+  \fill[coverbg, opacity=0.45, path fading=south]
+    (current page.north west) rectangle ([yshift=-70mm]current page.north east);
+  \fill[coverbg, opacity=0.92, path fading=north]
+    (current page.south west) rectangle ([yshift=190mm]current page.south east);
+  \node[anchor=north east, inner sep=0, text=white, font=\coverfont\small]
+    at ([xshift=-16mm, yshift=-16mm]current page.north east)
+    {\rule[-0.25em]{0.6pt}{1.1em}\hspace{0.8em}Draft};
+  \node[anchor=south west, inner sep=0, align=left, text width=170mm]
+    at ([xshift=16mm, yshift=22mm]current page.south west)
+    {{\coverfont\fontsize{52}{58}\selectfont\spaceskip=0.28em\color{white}BOOK\\ TITLE\par}
+     \vspace{7mm}
+     {\coverfont\fontsize{15}{18}\selectfont\color{coveraccent}Author Name\par}};
+\end{tikzpicture}
+% The title page, on a right-hand page; the copyright page (next) is on
+% its back
+\cleardoublepage
+\thispagestyle{empty}
+\vspace*{45mm}
+{\raggedright
+ {\fontsize{30}{36}\selectfont Book Title\par}
+ \vspace{14mm}
+ {\Large Author Name\par}
+ \vfill
+ {\large [Publisher]\par}}
+\clearpage
+#+end_export
+
+#+begin_copyright
+/Book Title/ (Draft)
+
+© 2026 Author Name
+
+[License of the text, figures and code.]
+
+Published by [Publisher], [City]
+
+First edition, [Month Year]
+
+ISBN [000-0-000-00000-0]
+#+end_copyright
+
+#+begin_export html
+<a class="contents-link" href="#table-of-contents">Contents</a>
+#+end_export
+
+#+TOC: headlines 2
+
+* Preface
+:PROPERTIES:
+:UNNUMBERED: t
+:HTML_CONTAINER_CLASS: front-matter
+:END:
+
+This sample book shows what the template does. It is one Org file, =src/book.org=, published twice: as a single web page (=make web=), and as a printed book typeset with LaTeX (=make pdf=). Replace its text with your own.
+
+Headings marked =front-matter=, like this Preface, come before the first chapter. They are not numbered, on the web or in print.
+
+* Writing the Book
+
+Each top-level heading is a chapter. On the web it opens with a small "Chapter" label; in print, on a new right-hand page, with its first words in small caps.
+
+** Terms and definitions
+
+A term set in *bold* where it is defined goes to the *index*, on the web and in print. A definition list does the same:
+
+- Front matter :: The parts before the first chapter: cover, copyright page, contents and preface.
+- Back matter :: The parts after the last chapter: afterword, appendices, references and index.
+
+Footnotes are numbered through the book.[fn:notes] Links to other sections use their titles, as in [[Figures from code][the next section]], and references cite an entry of the [[References][References]], as in [[ref-knuth][Knuth, 1984]].
+
+** Figures from code
+
+A figure can be the result of a code block. The block runs in Emacs (=C-c C-c=), saves its image with =save()= from =src/plots.py=, and Org keeps the file name as the block's result, under its caption. The exports run no code: they use the saved image.
+
+#+name: fig:waves
+#+begin_src python
+from plots import *
+
+x = np.linspace(0, 4 * np.pi, 400)
+fig, ax = new_figure(figsize=(9, 4))
+for k, label in [(0, 'undamped'), (0.15, 'damped, $k = 0.15$'), (0.4, 'damped, $k = 0.4$')]:
+    ax.plot(x, np.exp(-k * x) * np.sin(2 * x), label=label)
+ax.set(xlabel='Time (s)', ylabel='Amplitude')
+ax.legend(loc='upper right')
+save(fig, 'waves.webp')
+#+end_src
+
+#+ATTR_HTML: :width 100%
+#+CAPTION: A plot made by the code block above. Its text prints at the size of this caption.
+#+RESULTS[c45487af0bf42976656bab003a283e7d7b61bb86]: fig:waves
+[[file:waves.webp]]
+
+Every plot is saved with the same content width, so its text prints at the same size as every other plot's. A smaller plot is saved narrower and shown narrower, at the same ratio, which keeps that size:
+
+#+name: fig:bars
+#+begin_src python
+from plots import *
+
+fig, ax = new_figure(figsize=(6, 4))
+ax.bar(['A', 'B', 'C', 'D'], [3, 7, 5, 2], color='#4c72b0')
+ax.set(ylabel='Count')
+save(fig, 'bars.webp', width=6.3)   # 6.3 / 9 of the width: shown at 70%
+#+end_src
+
+#+ATTR_HTML: :width 70%
+#+CAPTION: A narrower plot, saved 6.3 inches wide and shown at 70% of the figure width.
+#+RESULTS[5b24457cdd5a9724e4bfa4491ed39d8a9dc799bb]: fig:bars
+[[file:bars.webp]]
+
+Images that are not plots work the same way, with =#+ATTR_HTML: :width= in % of the figure column or in px of its 828px; =book.el= converts that width for print.
+
+** Tables
+
+#+CAPTION: A table, in the captions' typeface
+| Make target  | Result                                    |
+|--------------+-------------------------------------------|
+| =make web=   | the web page and its files, in =dist/=     |
+| =make pdf=   | the printed book, in =dist/=              |
+| =make all=   | both                                      |
+| =make venv=  | the Python environment of the code blocks |
+| =make clean= | removes =build/= and =dist/=              |
+
+** Math
+
+Inline math is written as in LaTeX, like $E = mc^2$, and so is displayed math:
+
+\begin{equation*}
+\begin{aligned}
+f(x) &= e^{-kx} \sin(\omega x) \\
+f'(x) &= e^{-kx} \left( \omega \cos(\omega x) - k \sin(\omega x) \right)
+\end{aligned}
+\end{equation*}
+
+The web sets it with MathJax, and the printed book with LaTeX.
+
+* Two Formats from One Source
+
+Most Org markup reads the same in both formats. Where they differ, a block can be written for one of them only:
+
+#+begin_src org :exports code :eval no
+,#+begin_export html
+<p>Only on the web.</p>
+,#+end_export
+
+,#+begin_export latex
+Only in print.
+,#+end_export
+#+end_src
+
+In print, acronyms like HTML, PDF and CSS are set in small caps. Runs of capitals that are not acronyms (notation, say) can be listed in =book-not-acronyms= in =book.el= to stay capitals.
+
+Code listings are set in the monospace font, wider than the text on the page:
+
+#+begin_src python :exports code :eval no
+def save(fig, filename, width=CONTENT_WIDTH):
+    fit_width(fig, width)
+    fig.savefig(filename, bbox_inches='tight', pad_inches=PAD)
+    return filename
+#+end_src
+
+* Afterword
+:PROPERTIES:
+:UNNUMBERED: t
+:HTML_CONTAINER_CLASS: back-matter
+:END:
+
+Headings marked =back-matter=, from this one on, come after the last chapter. In print, the back matter starts at the first of them.
+
+* Appendix A: Fonts
+:PROPERTIES:
+:UNNUMBERED: t
+:HTML_CONTAINER_CLASS: back-matter
+:END:
+
+The book sets its fonts in three files, one for each format. Keep them in step:
+
+#+CAPTION: The font stack
+| Format | File          | Sets                                                    |
+|--------+---------------+---------------------------------------------------------|
+| Web    | =src/fonts.css= | =--serif=, =--sans=, =--mono=, and the text's x-height |
+| Print  | =fonts.tex=     | main, sans, mono, cover and code fonts                  |
+| Plots  | =src/plots.py=  | the sans font, and the scale print applies to it        |
+
+Their placeholders need no font files: fonts most systems have on the web, fonts that come with TeX Live in print, and DejaVu Sans, which comes with Matplotlib, in the plots. To ship the book's own fonts, put their files and licenses in =src/fonts/=; each file shows how to load them from there.
+
+* References
+:PROPERTIES:
+:UNNUMBERED: t
+:HTML_CONTAINER_CLASS: back-matter references
+:END:
+
+- <<ref-knuth>> Knuth, Donald E. (1984). /The TeXbook/. Reading, Massachusetts: Addison-Wesley.
+- <<ref-bringhurst>> Bringhurst, Robert (2004). /The Elements of Typographic Style/. Vancouver: Hartley & Marks.
+
+* Index
+:PROPERTIES:
+:UNNUMBERED: t
+:HTML_CONTAINER_CLASS: back-matter index
+:END:
+
+#+name: index
+#+begin_src python :session none :results output verbatim raw :exports results :cache no
+import re
+
+# Every term set in bold or in a definition list where it is defined, with
+# the sections that define it, up to the back matter. Run this block again
+# (C-c C-c) after editing the book to refresh it; the printed book builds
+# its own index from the same bold terms.
+text = open('book.org').read()
+back = re.search(r'\n\* [^\n]*\n:PROPERTIES:\n(?::[^\n]*\n)*?:HTML_CONTAINER_CLASS: back-matter', text)
+text = text[:back.start()] if back else text
+skip = set()          # bold words that are emphasis, not definitions
+entries, section, block = {}, None, False
+for line in text.split('\n'):
+    if re.match(r'#\+begin_(src|export)', line, re.I):
+        block = True
+    elif re.match(r'#\+end_(src|export)', line, re.I):
+        block = False
+    elif not block and not line.startswith('#+'):
+        heading = re.match(r'\*+ (.*)', line)
+        if heading:
+            section = heading.group(1)
+            continue
+        terms = re.findall(r'(?<![\w*])\*([^*\n$\\]+?)\*(?![\w*])', line)
+        terms += re.findall(r'^\s*- ([^:$\n]+?) ::', line)   # definition lists
+        for term in terms:
+            term = re.sub(r'\s*\([^)]*\)', '', term)   # 'Value (or lightness)' → 'Value'
+            if term[0].isalpha() and '^' not in term and term.lower() not in skip:
+                sections = entries.setdefault(term.lower(), (term, []))[1]
+                if section not in sections:
+                    sections.append(section)
+lines = []
+for key in sorted(entries):
+    term, sections = entries[key]
+    term = term[0].upper() + term[1:]
+    lines.append(f'- {term}, ' + ', '.join(f'[[*{s}][{s}]]' for s in sections))
+print('\n'.join(lines))
+#+end_src
+
+#+RESULTS: index
+- Back matter, [[*Terms and definitions][Terms and definitions]]
+- Bold, [[*Terms and definitions][Terms and definitions]]
+- Front matter, [[*Terms and definitions][Terms and definitions]]
+- Index, [[*Terms and definitions][Terms and definitions]]
+
+
+* Colophon
+:PROPERTIES:
+:UNNUMBERED: t
+:HTML_CONTAINER_CLASS: back-matter
+:END:
+
+This book was written in Org mode and published with Emacs: on the web, with its formulas set by [[https://www.mathjax.org][MathJax]], and in print, typeset with LuaLaTeX. Its figures are generated by the Python code in its source, with Matplotlib.
+
+It is set in [the typefaces, their designers and licenses].
+
+* Footnotes
+
+[fn:notes] On the web, notes are gathered at the end of the book; in print, they are set at the foot of the page.
+
+# Local Variables:
+# org-babel-python-command: "../.venv/bin/python"
+# python-shell-interpreter: "../.venv/bin/python"
+# End:
