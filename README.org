@@ -1,33 +1,57 @@
-#+TITLE: org-book-template
+#+TITLE: org-easy-book
 
-A book written in one Org file and published twice: as a single web page,
-and as a printed book typeset with LuaLaTeX. Figures are drawn by Python code
-blocks in the book itself.
+Write a book in one Org file and publish it twice: as a single web page,
+and as a printed book typeset with LuaLaTeX. Figures are drawn by Python
+code blocks in the book itself.
 
-=src/book.org= is a short sample book that shows every feature; its text
-explains them. Replace it with your own.
+=M-x org-easy-book-new= writes a new book: a short sample that shows every
+feature, and explains them. Replace its text with your own.
+
+A sample PDF is attached to the [[https://github.com/hcarvalhoalves/org-easy-book/releases][releases]].
 
 * Requirements
 
-- Emacs with Org mode
-- Python 3, for the code blocks (=make venv= installs what they need)
+- Emacs 28 or later, with Org 9.6 or later
 - TeX Live: LuaLaTeX, =latexmk=, memoir and the TeX Gyre and Latin Modern
-  fonts (the placeholder font stack)
+  fonts (the sample's placeholder font stack)
+- Python 3, for the code blocks that draw the figures (=make venv= installs
+  what they need, including [[https://git.riq.net.br/pageplot.git][pageplot]])
 
-* Layout
+* Install
 
-| Path                | What                                                         |
-|---------------------+--------------------------------------------------------------|
-| =src/=              | the book: =book.org=, images, =book.css=, =fonts.css=, =plots.py=, =fonts/= |
-| =build/=            | intermediate files: PNGs for LaTeX, the =.tex= and its aux files |
-| =dist/=             | the result: the web page with the files it uses, and the PDF |
-| =Makefile=          | the build                                                    |
-| =web.el=            | the web export (=org-publish=)                               |
-| =book.el=           | the print export (Org to LaTeX, adapted for the book)        |
-| =book-preamble.tex= | the printed book's design: page, type, chapters, captions    |
-| =fonts.tex=         | the printed book's font stack                                |
+#+begin_src emacs-lisp
+(package-vc-install "https://git.riq.net.br/org-easy-book.git")
+#+end_src
 
-* Build
+or from the GitHub mirror, =https://github.com/hcarvalhoalves/org-easy-book=.
+
+* A new book
+
+=M-x org-easy-book-new= asks for a folder and a title, and opens the new
+=src/book.org=. The folder holds:
+
+| Path               | What                                                    |
+|--------------------+---------------------------------------------------------|
+| =src/book.org=     | the book                                                |
+| =src/=             | its images, =fonts.css=, =plots.py=, =fonts/=           |
+| =fonts.tex=        | the printed book's font stack                           |
+| =requirements.txt= | the Python packages of the code blocks                  |
+| =Makefile=         | the exports from a shell                                |
+| =build/=           | intermediate files: PNGs for LaTeX, the =.tex=          |
+| =dist/=            | the result: the web page with the files it uses, the PDF |
+
+* Export
+
+In Emacs, =C-c C-e B= from any file of the book:
+
+#+begin_example
+[w] Web page, in dist/
+[p] PDF, in dist/
+[a] Both
+#+end_example
+
+The commands =org-easy-book-web=, =org-easy-book-pdf= and
+=org-easy-book-build= do the same. From a shell:
 
 #+begin_example
 make venv      the Python environment of the code blocks (.venv)
@@ -39,7 +63,8 @@ make clean     removes build/ and dist/
 #+end_example
 
 =<name>= is =book.org='s =#+EXPORT_FILE_NAME=. Only files a page points to
-are published, so stale files in =src/= stay out of =dist/=.
+are published, so stale files in =src/= stay out of =dist/=. Org's own HTML
+and LaTeX exports are not changed.
 
 * Writing
 
@@ -52,7 +77,7 @@ are published, so stale files in =src/= stay out of =dist/=.
   Run blocks in Emacs (=C-c C-c=): the exports run no code, they use the
   saved results. =book.org='s file variables point Org to =.venv=.
 - *Figure widths.* =#+ATTR_HTML: :width= in % of the figure column, or px of
-  its 828px. =book.el= converts it for print.
+  its 828px. The PDF export converts it for print.
 - *Index.* Terms in bold where they are defined, and definition-list terms.
   The printed book indexes them by page; the web's index is the result of a
   code block in the Index heading (=:HTML_CONTAINER_CLASS: back-matter index=),
@@ -61,7 +86,24 @@ are published, so stale files in =src/= stay out of =dist/=.
   (=[[ref-knuth][Knuth, 1984]]=).
 - *One format only.* =#+begin_export html= or =latex= blocks.
 - *Acronyms* are set in small caps in print; notation that isn't one goes in
-  =book-not-acronyms= (=book.el=).
+  =org-easy-book-not-acronyms=.
+
+* Design
+
+The design of both formats ships with the package, in =assets/=:
+=book-preamble.tex= for print, =book.css= for the web. A book adds to it,
+or replaces it, with files of its own:
+
+| File                    | Format | For                                                  |
+|-------------------------+--------+------------------------------------------------------|
+| =local.tex=             | print  | read last by the preamble: colors (=coverbg=, =coveraccent=), macros |
+| more stylesheets        | web    | linked after =book.css=: =--cover-bg=, =--cover-accent=, more rules |
+| =local.el=              | both   | loaded before each export: =org-easy-book-not-acronyms=, export hooks |
+| =book-preamble.tex=     | print  | replaces the package's                               |
+| =src/book.css=          | web    | replaces the package's                               |
+
+=local.el= runs as Emacs Lisp on every export, as a Makefile would: read
+it before building a book you didn't write.
 
 * Fonts
 
@@ -76,21 +118,7 @@ The font stack is set once per format; keep the three in step:
 The placeholders need no font files. To ship the book's own fonts, put their
 files and licenses in =src/fonts/=: WOFF2 for the web, OTF for print and the
 plots. Each file shows how to load them from there, so the book needs no
-installed fonts; =web.el= publishes the font files and their licenses.
-
-* A book's own additions
-
-The tooling files can stay as the template ships them. A book's own rules
-go in optional files at the root, loaded last when they exist:
-
-| File        | Loaded by           | For                                            |
-|-------------+---------------------+------------------------------------------------|
-| =local.mk=  | =Makefile=          | more targets and dependencies, =DEST=          |
-| =local.el=  | =book.el=           | =book-not-acronyms=, print export hooks        |
-| =local.tex= | =book-preamble.tex= | colors (=coverbg=, =coveraccent=), macros      |
-
-The web's additions go in a stylesheet of their own, linked after =book.css=
-(=--cover-bg= and =--cover-accent= set the cover colors).
+installed fonts; the web export publishes the font files and their licenses.
 
 * Plot text at the caption size
 
@@ -110,5 +138,13 @@ caption size, the sans font or its scale, or the page design.
 
 - Code the reader can download: offer it as a zip. A web server may run a
   =.py= file as a script instead of sending it.
-- The web page loads =fonts.css= and =book.css= with a =?v== version: raise
-  it when they change, so browsers fetch the new ones.
+- The web page loads its stylesheets with a =?v== version: raise it when
+  they change, so browsers fetch the new ones.
+- PDF export converts WebP plots to PNG with the book's =.venv= Python, or
+  =dwebp=, ImageMagick or macOS's =sips=, whichever it finds first.
+
+* Development
+
+=make test= makes a book from the skeleton in =build/test= and builds both
+formats with this copy of the package. To build a book with a copy not
+installed: =make all EMACSFLAGS="-L ~/path/to/org-easy-book"=.

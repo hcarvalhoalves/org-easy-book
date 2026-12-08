@@ -88,7 +88,7 @@ ISBN [000-0-000-00000-0]
 :HTML_CONTAINER_CLASS: front-matter
 :END:
 
-This sample book shows what the template does. It is one Org file, =src/book.org=, published twice: as a single web page (=make web=), and as a printed book typeset with LaTeX (=make pdf=). Replace its text with your own.
+This sample book shows what org-easy-book does. It is one Org file, =src/book.org=, published twice: as a single web page, and as a printed book typeset with LaTeX. In Emacs, =C-c C-e B= exports either or both; =make= does the same from a shell. Replace its text with your own.
 
 Headings marked =front-matter=, like this Preface, come before the first chapter. They are not numbered, on the web or in print.
 
@@ -144,7 +144,7 @@ save(fig, 'bars.webp', width=6.3)   # 6.3 / 9 of the width: shown at 70%
 #+RESULTS[5b24457cdd5a9724e4bfa4491ed39d8a9dc799bb]: fig:bars
 [[file:bars.webp]]
 
-Images that are not plots work the same way, with =#+ATTR_HTML: :width= in % of the figure column or in px of its 828px; =book.el= converts that width for print.
+Images that are not plots work the same way, with =#+ATTR_HTML: :width= in % of the figure column or in px of its 828px; org-easy-book converts that width for print.
 
 ** Tables
 
@@ -184,7 +184,7 @@ Only in print.
 ,#+end_export
 #+end_src
 
-In print, acronyms like HTML, PDF and CSS are set in small caps. Runs of capitals that are not acronyms (notation, say) can be listed in =book-not-acronyms= in =book.el= to stay capitals.
+In print, acronyms like HTML, PDF and CSS are set in small caps. Runs of capitals that are not acronyms (notation, say) can be listed in =org-easy-book-not-acronyms=, set in the book's =local.el=, to stay capitals.
 
 Code listings are set in the monospace font, wider than the text on the page:
 

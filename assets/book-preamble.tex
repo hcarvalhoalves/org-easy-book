@@ -1,4 +1,4 @@
-% Preamble of the printed book (book.el exports src/book.org to LaTeX with it).
+% Preamble of the printed book (org-easy-book exports src/book.org to LaTeX with it; a book replaces it with its own book-preamble.tex).
 % The web version is styled by book.css instead.
 
 % ── Page: A4, two-sided. A 125mm text block (about 75 characters a line at
@@ -11,7 +11,7 @@
 \setheaderspaces{*}{8mm}{*}
 \checkandfixthelayout
 \newlength{\wideextra}\setlength{\wideextra}{25mm}  % figures: up to 150mm
-\newlength{\widewidth}\setlength{\widewidth}{\dimexpr\textwidth+\wideextra}  % book.el sizes images by it
+\newlength{\widewidth}\setlength{\widewidth}{\dimexpr\textwidth+\wideextra}  % org-easy-book sizes images by it
 % (the plot font size in src/plots.py depends on this width)
 
 % ── Type
@@ -25,7 +25,7 @@
 % any others a book needs
 \newunicodechar{≈}{\ensuremath{\approx}}
 \newunicodechar{γ}{\ensuremath{\gamma}}
-% Acronyms (book.el wraps every run of capitals in \acro): small caps from
+% Acronyms (org-easy-book wraps every run of capitals in \acro): small caps from
 % the capitals, slightly letterspaced, in the serif text only. The sans of
 % captions, tables and running heads has no small caps: there they stay
 \makeatletter
@@ -76,7 +76,7 @@
 \setcounter{bottomnumber}{2}
 \setcounter{totalnumber}{4}
 
-% ── Index, built from the bold terms (book.el adds the entries)
+% ── Index, built from the bold terms (org-easy-book adds the entries)
 \usepackage{imakeidx}
 \makeindex[intoc, columns=2]
 
@@ -92,7 +92,7 @@
   \setlength{\afterchapskip}{12mm}
   \setlength{\midchapskip}{2mm}}
 \chapterstyle{printbook}
-% A chapter's first words in small caps (book.el adds \leadin)
+% A chapter's first words in small caps (org-easy-book adds \leadin)
 \newcommand{\leadin}[1]{\textsc{#1}}
 \setsecheadstyle{\Large\bfseries\raggedright}
 \setsubsecheadstyle{\large\bfseries\raggedright}
@@ -139,7 +139,7 @@
 \changecaptionwidth
 \captionstyle[\raggedright]{\raggedright}
 
-% ── Figures and tables (book.el wraps them in this environment) are centered
+% ── Figures and tables (org-easy-book wraps them in this environment) are centered
 % on the text column; one wider than it starts at the column's inner edge and
 % reaches into the outer margin, up to \widewidth. Its \centering is that one
 \newenvironment{wide}

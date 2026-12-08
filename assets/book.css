@@ -179,4 +179,4 @@ sup { line-height: 0; }
 }
 .contents-link:hover { border-color: #888; }
 
-/* The printed book is typeset with LaTeX (book.el), not printed from here */
+/* The printed book is typeset with LaTeX (org-easy-book), not printed from here */

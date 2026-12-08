@@ -9,7 +9,7 @@
              does in print). Charter and Georgia: 0.48
 
    Placeholders: fonts most systems have. To ship the book's own fonts, put
-   their WOFF2 files and licenses in fonts/ and declare them here; web.el
+   their WOFF2 files and licenses in fonts/ and declare them here; org-easy-book
    publishes the files this stylesheet names, and the licenses beside them:
 
    @font-face { font-family: "My Serif"; src: url("fonts/MySerif-Regular.woff2") format("woff2");

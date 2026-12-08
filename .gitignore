@@ -1,8 +1,2 @@
-.venv
-.DS_Store
-*~
-# Org's LaTeX preview cache (beside the .org files)
-ltximg/
-# Intermediate files and the result (see the Makefile)
-build/
-dist/
+/build/
+/.venv/
