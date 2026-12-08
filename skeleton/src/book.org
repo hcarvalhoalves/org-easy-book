@@ -5,7 +5,13 @@
 #+DATE: 2026-01-01
 #+EXPORT_FILE_NAME: book-title
 #+OPTIONS: toc:nil
-#+PROPERTY: header-args:python :results file :exports results :session py :cache yes
+#+BOOK_SERIF: TeX Gyre Pagella
+#+BOOK_SERIF_WEB: Charter, Georgia
+#+BOOK_SANS: TeX Gyre Heros
+#+BOOK_SANS_WEB: Helvetica Neue, Helvetica, Arial
+#+BOOK_MONO: Latin Modern Mono
+#+BOOK_MONO_WEB: Menlo, Consolas
+#+PROPERTY: header-args:python :results file :exports results :session py :cache yes :prologue (format "import numpy as np\nfrom pageplot import *\nsetup_book(serif=%S, sans=%S)" (org-easy-book-font "SERIF" "PLOT") (org-easy-book-font "SANS" "PLOT"))
 #+html_doctype: html5
 #+options: html5-fancy:t html-preamble:nil html-postamble:nil title:nil toc:nil num:1
 #+html_head_extra: <link rel="stylesheet" href="fonts.css?v=1"/>
@@ -107,12 +113,12 @@ Footnotes are numbered through the book.[fn:notes] Links to other sections use t
 
 ** Figures from code
 
-A figure can be the result of a code block. The block runs in Emacs (=C-c C-c=), saves its image with =save()= from =src/plots.py=, and Org keeps the file name as the block's result, under its caption. The exports run no code: they use the saved image.
+A figure can be the result of a code block. The block runs in Emacs (=C-c C-c=), saves its image with =save()=, and Org keeps the file name as the block's result, under its caption. The exports run no code: they use the saved image.
+
+The blocks need no imports for that: the prologue in the =#+PROPERTY= line at the top of this file runs =src/pageplot.py= before each one, and sets the plots' font from the book's.
 
 #+name: fig:waves
 #+begin_src python
-from plots import *
-
 x = np.linspace(0, 4 * np.pi, 400)
 fig, ax = new_figure(figsize=(9, 4))
 for k, label in [(0, 'undamped'), (0.15, 'damped, $k = 0.15$'), (0.4, 'damped, $k = 0.4$')]:
@@ -124,15 +130,13 @@ save(fig, 'waves.webp')
 
 #+ATTR_HTML: :width 100%
 #+CAPTION: A plot made by the code block above. Its text prints at the size of this caption.
-#+RESULTS[c45487af0bf42976656bab003a283e7d7b61bb86]: fig:waves
+#+RESULTS[a2c1174dd8528d9595830c8899a5f1dcd6a8322e]: fig:waves
 [[file:waves.webp]]
 
 Every plot is saved with the same content width, so its text prints at the same size as every other plot's. A smaller plot is saved narrower and shown narrower, at the same ratio, which keeps that size:
 
 #+name: fig:bars
 #+begin_src python
-from plots import *
-
 fig, ax = new_figure(figsize=(6, 4))
 ax.bar(['A', 'B', 'C', 'D'], [3, 7, 5, 2], color='#4c72b0')
 ax.set(ylabel='Count')
@@ -141,7 +145,7 @@ save(fig, 'bars.webp', width=6.3)   # 6.3 / 9 of the width: shown at 70%
 
 #+ATTR_HTML: :width 70%
 #+CAPTION: A narrower plot, saved 6.3 inches wide and shown at 70% of the figure width.
-#+RESULTS[5b24457cdd5a9724e4bfa4491ed39d8a9dc799bb]: fig:bars
+#+RESULTS[58399581f1ebfa794fe425767ee7d1fb8147fd84]: fig:bars
 [[file:bars.webp]]
 
 Images that are not plots work the same way, with =#+ATTR_HTML: :width= in % of the figure column or in px of its 828px; org-easy-book converts that width for print.
@@ -209,16 +213,26 @@ Headings marked =back-matter=, from this one on, come after the last chapter. In
 :HTML_CONTAINER_CLASS: back-matter
 :END:
 
-The book sets its fonts in three files, one for each format. Keep them in step:
+The book names its fonts once, with keywords at the top of =book.org=: one per role, for every output or for one of them:
 
-#+CAPTION: The font stack
-| Format | File          | Sets                                                    |
-|--------+---------------+---------------------------------------------------------|
-| Web    | =src/fonts.css= | =--serif=, =--sans=, =--mono=, and the text's x-height |
-| Print  | =fonts.tex=     | main, sans, mono, cover and code fonts                  |
-| Plots  | =src/plots.py=  | the sans font, and the scale print applies to it        |
+#+begin_src org :exports code :eval no
+,#+BOOK_SERIF: TeX Gyre Pagella
+,#+BOOK_SERIF_WEB: Charter, Georgia
+,#+BOOK_SANS_PDF: fonts/MySans-*.otf
+,#+BOOK_SERIF_PDF_FEATURES: CharacterVariant=1
+#+end_src
 
-Their placeholders need no font files: fonts most systems have on the web, fonts that come with TeX Live in print, and DejaVu Sans, which comes with Matplotlib, in the plots. To ship the book's own fonts, put their files and licenses in =src/fonts/=; each file shows how to load them from there.
+#+CAPTION: Font keywords
+| Keyword              | Sets                                      |
+|----------------------+-------------------------------------------|
+| =BOOK_SERIF=         | the text                                  |
+| =BOOK_SANS=          | captions, tables, the cover and the plots |
+| =BOOK_MONO=          | code                                      |
+| =..._WEB=, =..._PDF= | the font for one output only              |
+| =..._PLOT=           | the plots' font; else the PDF's           |
+| =..._PDF_FEATURES=   | more font features for print (fontspec)   |
+
+A value is either a font installed by name, or font files relative to =book.org=, which the book then ships in =src/fonts/= with their licenses. Each file's weight and style come from its name. The placeholders are installed by name: fonts most systems have on the web, fonts that come with TeX Live in print and in the plots.
 
 * References
 :PROPERTIES:

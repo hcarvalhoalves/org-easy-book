@@ -1,4 +1,6 @@
-Font files the book ships, if any: WOFF/WOFF2 for the web (src/fonts.css),
-OTF for the printed book (fonts.tex) and the plots (src/plots.py), with each
-font's license beside them (org-easy-book publishes the license files with the
-fonts). With the placeholder font stack, this folder is empty.
+Font files the book ships, if any, with each font's license beside them.
+book.org's #+BOOK_ keywords name them relative to book.org, e.g.
+#+BOOK_SANS_PDF: fonts/MySans-*.otf. The web reads WOFF2, WOFF, OTF or TTF;
+print and the plots read OTF or TTF. The web export publishes the files a
+page uses and the license files beside them. With the placeholder fonts,
+installed by name, this folder is empty.

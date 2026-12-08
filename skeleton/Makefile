@@ -5,7 +5,7 @@
 # The exports are org-easy-book's (Emacs package): C-c C-e B in Emacs does
 # the same. EMACSFLAGS="-L dir" uses a copy of the package not installed.
 EMACS ?= emacs
-BOOK = $(EMACS) --batch $(EMACSFLAGS) --eval '(package-initialize)' -l org-easy-book -f
+BOOK = $(EMACS) --batch --eval '(package-initialize)' $(EMACSFLAGS) -l org-easy-book -f
 
 all:
 	$(BOOK) org-easy-book-build

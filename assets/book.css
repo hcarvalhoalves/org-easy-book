@@ -5,11 +5,11 @@
 /* Base typography and layout: the book needs no other stylesheet. The rules
    below override these where they differ. */
 body { margin: 0; hyphens: auto; font-size-adjust: ex-height from-font; }
-pre,code,tt,.mono { font-size-adjust: ex-height var(--serif-x-height); }
+pre,code,tt,.mono { font-size-adjust: ex-height var(--serif-x-height, from-font); }
 a,a:visited { text-underline-offset: 0.15rem; }
 h1 { font-weight: normal; }
 p,figure,ul,ol,dl,table,hr { line-height: 1.45rem; }
-figcaption,table,.sans { font-size-adjust: ex-height var(--serif-x-height); }
+figcaption,table,.sans { font-size-adjust: ex-height var(--serif-x-height, from-font); }
 table { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1, "case" 1; }
 dt { font-size: 1.1rem; }
 dd { margin: 0 0 2rem; }
@@ -29,8 +29,9 @@ header,footer { margin: 4rem auto; text-align: center; }
    stay within the text width, and a table wider than its box scrolls sideways
    inside it. --figure and --wide are substituted where they are used, so
    their 100% is the text column there. */
-/* The typefaces come from fonts.css (the font stack): --serif for the text,
-   --sans for captions, tables, labels and the plots (src/plots.py), --mono
+/* The typefaces come from fonts.css (org-easy-book writes it from book.org's
+   #+BOOK_ keywords): --serif for the text,
+   --sans for captions, tables, labels and the plots, --mono
    for code */
 :root {
   --cover-bg: #1b2a3a;       /* the cover colors (coverbg and coveraccent in */

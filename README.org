@@ -15,7 +15,7 @@ A sample PDF is attached to the [[https://github.com/hcarvalhoalves/org-easy-boo
 - TeX Live: LuaLaTeX, =latexmk=, memoir and the TeX Gyre and Latin Modern
   fonts (the sample's placeholder font stack)
 - Python 3, for the code blocks that draw the figures (=make venv= installs
-  what they need, including [[https://git.riq.net.br/pageplot.git][pageplot]])
+  numpy and Matplotlib)
 
 * Install
 
@@ -34,8 +34,7 @@ or from the GitHub mirror: =(package-vc-install "https://github.com/hcarvalhoalv
 | Path               | What                                                    |
 |--------------------+---------------------------------------------------------|
 | =src/book.org=     | the book                                                |
-| =src/=             | its images, =fonts.css=, =plots.py=, =fonts/=           |
-| =fonts.tex=        | the printed book's font stack                           |
+| =src/=             | its images, =pageplot.py= (the plots' setup), =fonts/=  |
 | =requirements.txt= | the Python packages of the code blocks                  |
 | =Makefile=         | the exports from a shell                                |
 | =build/=           | intermediate files: PNGs for LaTeX, the =.tex=          |
@@ -73,9 +72,11 @@ and LaTeX exports are not changed.
   =back-matter= after them (afterword, appendices, references, colophon). The
   printed book's =\frontmatter=, =\mainmatter= and =\backmatter= follow them.
 - *Figures from code.* A Python block draws a figure and saves it with
-  =save()= from =src/plots.py=; Org keeps the file as the block's result.
-  Run blocks in Emacs (=C-c C-c=): the exports run no code, they use the
-  saved results. =book.org='s file variables point Org to =.venv=.
+  =save()=; Org keeps the file as the block's result. The =:prologue= of
+  =book.org='s =#+PROPERTY= line loads =src/pageplot.py= before every block,
+  with the plot fonts. Run blocks in Emacs (=C-c C-c=): the exports run no
+  code, they use the saved results. =book.org='s file variables point Org
+  to =.venv=.
 - *Figure widths.* =#+ATTR_HTML: :width= in % of the figure column, or px of
   its 828px. The PDF export converts it for print.
 - *Index.* Terms in bold where they are defined, and definition-list terms.
@@ -107,32 +108,48 @@ it before building a book you didn't write.
 
 * Fonts
 
-The font stack is set once per format; keep the three in step:
+=book.org= names the fonts once, with keywords, for each role (=SERIF= the
+text, =SANS= captions, tables, the cover and the plots, =MONO= code), for
+every output or for one of them:
 
-| File           | Format | Sets                                                     |
-|----------------+--------+----------------------------------------------------------|
-| =src/fonts.css= | web    | =--serif=, =--sans=, =--mono= and the text's x-height    |
-| =fonts.tex=    | print  | main, sans, mono, cover and code fonts                   |
-| =src/plots.py= | plots  | the sans font, and the scale print applies to it         |
+#+begin_src org
+,#+BOOK_SERIF: Verdana
+,#+BOOK_SERIF_WEB: Charter, Georgia
+,#+BOOK_SERIF_PDF: fonts/XCharter-*.otf
+,#+BOOK_SERIF_PDF_FEATURES: CharacterVariant=1
+,#+BOOK_SANS_PLOT: fonts/MySans-*.otf
+#+end_src
 
-The placeholders need no font files. To ship the book's own fonts, put their
-files and licenses in =src/fonts/=: WOFF2 for the web, OTF for print and the
-plots. Each file shows how to load them from there, so the book needs no
-installed fonts; the web export publishes the font files and their licenses.
+- *A value* is a font installed by name (on the web, a list of names, the
+  first the browser has), or font files relative to =book.org=. Files are
+  shipped in =src/fonts/= with their licenses; each file's weight and style
+  come from its name (=MySans-BoldItalic.otf=, =MySans-700-Italic.otf=).
+- *Outputs:* =_WEB= (WOFF2, WOFF, OTF or TTF), =_PDF= (OTF or TTF), and
+  =_PLOT= (OTF or TTF), which falls back to the PDF's font.
+- *=_PDF_FEATURES=* adds fontspec features to the role's font in print. The
+  serif always has old-style figures; the sans and mono are scaled to the
+  serif's x-height.
+
+The exports write =fonts.css= and =build/fonts.tex= from the keywords. The
+web export publishes the font files a page uses and the license files
+beside them. On the web, captions and code are sized to the text's x-height,
+read from the serif's font file when the book ships one.
 
 * Plot text at the caption size
 
 Every plot is shown at the same width on the page, so its text prints at
 the same size only if every saved plot has the same content width: =save()=
-(from [[https://git.riq.net.br/pageplot.git][pageplot]]) rescales each figure until it is 9 inches wide. The base
-font size then makes plot text print at the caption size:
+rescales each figure until it is 9 inches wide. The base font size then makes
+plot text print at the caption size:
 
 #+begin_example
 font size = caption size × sans scale / (figure width on page / 9in)
 #+end_example
 
-=src/plots.py= documents where each number comes from. Change it with the
-caption size, the sans font or its scale, or the page design.
+=setup_book()= in =src/pageplot.py= computes it: the sans scale is the
+serif's x-height over the sans's, read from their font files as print scales
+the sans. An installed font is found as Matplotlib finds it, or else as
+LuaLaTeX does (=luaotfload-tool=), so the plots use the file print uses.
 
 * Tips
 

@@ -69,6 +69,198 @@ Color names like YR, a plane like XZ.  A book sets it in its local.el."
   (load (expand-file-name "local.el" root) t))
 
 
+;;;; Fonts
+;;
+;; book.org names its fonts with keywords, one per role (SERIF, SANS, MONO),
+;; for every output or for one of them (WEB, PDF, PLOT):
+;;
+;;   #+BOOK_SERIF: Verdana                         a font installed by name
+;;   #+BOOK_SERIF_WEB: Charter
+;;   #+BOOK_SERIF_PDF: fonts/XCharter-*.otf        font files, from book.org
+;;   #+BOOK_SERIF_PDF_FEATURES: CharacterVariant=1 more fontspec features
+;;
+;; The plots (PLOT) use the PDF's fonts unless they have their own. Each
+;; file's weight and style come from its name: MySans-BoldItalic.otf,
+;; MySans-700-Italic.otf.
+
+(defconst org-easy-book--roles
+  ;; Role, CSS generic family, fontspec command, fontspec features
+  '(("SERIF" "serif" "\\setmainfont" "Numbers=OldStyle")
+    ("SANS" "sans-serif" "\\setsansfont" "Scale=MatchLowercase")
+    ("MONO" "monospace" "\\setmonofont" "Scale=MatchLowercase")))
+
+(defconst org-easy-book--weights
+  ;; Compound names first: semibold before bold
+  '(("extralight" . 200) ("ultralight" . 200) ("semibold" . 600) ("demibold" . 600)
+    ("extrabold" . 800) ("ultrabold" . 800) ("thin" . 100) ("light" . 300)
+    ("book" . 400) ("regular" . 400) ("roman" . 400) ("medium" . 500)
+    ("bold" . 700) ("heavy" . 800) ("black" . 900)))
+
+(defun org-easy-book--keywords (root)
+  "The #+BOOK_ keywords of ROOT's src/book.org, unsaved edits included."
+  (let ((file (expand-file-name "src/book.org" root))
+        (case-fold-search t)
+        keywords)
+    (with-temp-buffer
+      (let ((buffer (find-buffer-visiting file)))
+        (if buffer (insert-buffer-substring buffer) (insert-file-contents file)))
+      (goto-char (point-min))
+      (while (re-search-forward "^[ \t]*#\\+BOOK_\\([A-Za-z_]+\\):[ \t]*\\(.*?\\)[ \t]*$" nil t)
+        (push (cons (upcase (match-string 1)) (match-string 2)) keywords)))
+    (nreverse keywords)))
+
+;;;###autoload
+(defun org-easy-book-font (role output &optional root)
+  "The #+BOOK_ font of ROLE (\"SERIF\", \"SANS\", \"MONO\") for OUTPUT.
+OUTPUT is \"WEB\", \"PDF\" or \"PLOT\"; plots fall back to the PDF's font,
+and every output to the role's own keyword.  Nil if none is set."
+  (let ((keywords (org-easy-book--keywords (or root (org-easy-book-root)))))
+    (seq-some (lambda (name) (cdr (assoc name keywords)))
+              (append (list (format "%s_%s" role output))
+                      (when (equal output "PLOT") (list (format "%s_PDF" role)))
+                      (list role)))))
+
+(defun org-easy-book--path-p (value)
+  "Non-nil if VALUE names font files rather than an installed font."
+  (string-match-p "/\\|\\*\\|\\.\\(otf\\|ttf\\|woff2?\\)\\'" value))
+
+(defun org-easy-book--files (value root)
+  "The font files VALUE names, relative to src/."
+  (or (sort (file-expand-wildcards (expand-file-name value (expand-file-name "src" root))) #'string<)
+      (user-error "No font files match %s (relative to src/)" value)))
+
+(defun org-easy-book--face (file)
+  "The weight and style of a font FILE, from its name: (700 . \"italic\")."
+  (let* ((base (downcase (file-name-base file)))
+         (style (if (string-match "[-_]" base) (substring base (match-end 0)) base)))
+    (cons (if (string-match "[1-9]00" style)
+              (string-to-number (match-string 0 style))
+            (or (cdr (seq-find (lambda (w) (string-search (car w) style)) org-easy-book--weights))
+                400))
+          (cond ((string-search "italic" style) "italic")
+                ((string-match-p "slant\\|oblique" style) "oblique")
+                (t "normal")))))
+
+(defun org-easy-book--pick (files weight style &optional min-weight)
+  "The file of FILES in STYLE with the weight nearest WEIGHT, at least MIN-WEIGHT."
+  (let ((candidates (seq-filter (lambda (f)
+                                  (let ((face (org-easy-book--face f)))
+                                    (and (equal (cdr face) style)
+                                         (>= (car face) (or min-weight 0)))))
+                                files)))
+    (car (sort candidates (lambda (a b)
+                            (< (abs (- (car (org-easy-book--face a)) weight))
+                               (abs (- (car (org-easy-book--face b)) weight))))))))
+
+(defun org-easy-book--x-height (file)
+  "FILE's x-height, a fraction of its em, from its OS/2 table; nil if unknown."
+  (when (and file (string-match-p "\\.[ot]tf\\'" file))
+    (with-temp-buffer
+      (set-buffer-multibyte nil)
+      (insert-file-contents-literally file)
+      (let* ((u16 (lambda (p) (+ (* 256 (char-after (+ p 1))) (char-after (+ p 2)))))
+             (tables (mapcar (lambda (i)
+                               (let ((record (+ 12 (* 16 i))))
+                                 (cons (buffer-substring (1+ record) (+ record 5))
+                                       (+ (* 65536 (funcall u16 (+ record 8)))
+                                          (funcall u16 (+ record 10))))))
+                             (number-sequence 0 (1- (funcall u16 4)))))
+             (head (cdr (assoc "head" tables)))
+             (os2 (cdr (assoc "OS/2" tables))))
+        (when (and head os2 (>= (funcall u16 os2) 2))
+          (/ (float (funcall u16 (+ os2 86))) (funcall u16 (+ head 18))))))))
+
+(defun org-easy-book--css-format (file)
+  (pcase (downcase (file-name-extension file))
+    ("woff2" "woff2") ("woff" "woff") ("ttf" "truetype") (_ "opentype")))
+
+(defun org-easy-book--fonts-css (root)
+  "The web's font stack, from book.org's keywords: @font-face rules and variables."
+  (let ((src (expand-file-name "src" root))
+        faces variables)
+    (pcase-dolist (`(,role ,generic . ,_) org-easy-book--roles)
+      (let* ((value (org-easy-book-font role "WEB" root))
+             (var (downcase role))
+             (family (concat "Book " (capitalize var))))
+        (cond ((null value)
+               (push (format "  --%s: %s;" var generic) variables))
+              ((org-easy-book--path-p value)
+               (dolist (file (org-easy-book--files value root))
+                 (let ((face (org-easy-book--face file)))
+                   (push (format "@font-face { font-family: \"%s\"; src: url(\"%s\") format(\"%s\"); font-weight: %d; font-style: %s; font-display: swap; }"
+                                 family (file-relative-name file src) (org-easy-book--css-format file)
+                                 (car face) (cdr face))
+                         faces)))
+               (push (format "  --%s: \"%s\", %s;" var family generic) variables))
+              ;; Names, with fallbacks: Charter, Georgia
+              (t (push (format "  --%s: %s, %s;" var
+                               (mapconcat (lambda (name) (format "\"%s\"" (string-trim name)))
+                                          (split-string value ",") ", ")
+                               generic)
+                       variables)))))
+    ;; The text's x-height, which captions and code are sized to match, from
+    ;; the first serif font file that has one
+    (let ((x-height (seq-some (lambda (output)
+                                (let ((value (org-easy-book-font "SERIF" output root)))
+                                  (when (and value (org-easy-book--path-p value))
+                                    (org-easy-book--x-height
+                                     (org-easy-book--pick (org-easy-book--files value root) 400 "normal")))))
+                              '("WEB" "PDF"))))
+      (when x-height
+        (push (format "  --serif-x-height: %s;" x-height) variables)))
+    (concat "/* The book's fonts, from the #+BOOK_ keywords of book.org (org-easy-book) */\n"
+            (mapconcat #'identity (nreverse faces) "\n")
+            (if faces "\n" "")
+            ":root {\n" (mapconcat #'identity (nreverse variables) "\n") "\n}\n")))
+
+(defun org-easy-book--tex-font (command value root features &optional cover)
+  "A fontspec COMMAND loading VALUE with FEATURES; for the COVER, light and bold."
+  (if (not (org-easy-book--path-p value))
+      (format "%s{%s}%s\n" command value (if (string-empty-p features) "" (format "[%s]" features)))
+    (let* ((files (org-easy-book--files value root))
+           (upright (if cover
+                        (org-easy-book--pick files 300 "normal")
+                      (org-easy-book--pick files 400 "normal")))
+           (options
+            (delq nil
+                  (list (concat "Path=" (file-name-as-directory
+                                              (file-relative-name (file-name-directory upright)
+                                                                  (expand-file-name "build" root))))
+                        (let ((f (org-easy-book--pick files 700 "normal" 600)))
+                          (when f (concat "BoldFont=" (file-name-nondirectory f))))
+                        (unless cover
+                          (let ((f (org-easy-book--pick files 400 "italic")))
+                            (when f (concat "ItalicFont=" (file-name-nondirectory f)))))
+                        (unless cover
+                          (let ((f (org-easy-book--pick files 700 "italic" 600)))
+                            (when f (concat "BoldItalicFont=" (file-name-nondirectory f)))))
+                        (unless (string-empty-p features) features)))))
+      (format "%s{%s}[%s]\n" command (file-name-nondirectory upright)
+              (mapconcat #'identity options ", ")))))
+
+(defun org-easy-book--fonts-tex (root)
+  "The printed book's font stack, from book.org's keywords."
+  (let ((keywords (org-easy-book--keywords root))
+        (out "% The book's fonts, from the #+BOOK_ keywords of book.org (org-easy-book)\n"))
+    (pcase-dolist (`(,role ,_ ,command ,features) org-easy-book--roles)
+      (let ((value (org-easy-book-font role "PDF" root))
+            (extra (cdr (assoc (concat role "_PDF_FEATURES") keywords))))
+        (when value
+          (setq out (concat out (org-easy-book--tex-font
+                                 command value root
+                                 (mapconcat #'identity (delq nil (list features extra)) ", ")))))))
+    ;; The cover's title, in the sans; code listings, in the mono, unscaled
+    (let ((sans (org-easy-book-font "SANS" "PDF" root))
+          (mono (org-easy-book-font "MONO" "PDF" root)))
+      (concat out
+              (if sans
+                  (org-easy-book--tex-font "\\newfontfamily\\coverfont" sans root "" t)
+                "\\newcommand\\coverfont{\\sffamily}\n")
+              (if mono
+                  (org-easy-book--tex-font "\\newfontfamily\\codefont" mono root "HyphenChar=None")
+                "\\newcommand\\codefont{\\ttfamily}\n")))))
+
+
 ;;;; New book
 
 ;;;###autoload
@@ -104,11 +296,13 @@ Color names like YR, a plane like XZ.  A book sets it in its local.el."
            (string-match-p "\\`\\([a-zA-Z][a-zA-Z0-9+.-]*:\\|//\\|/\\|#\\|\\?\\)" ref))))
 
 (defun org-easy-book--source (file base)
-  "FILE, or the package's asset of the same name if the book has none."
-  (if (file-regular-p file)
-      file
-    (let ((asset (org-easy-book--asset (file-relative-name file base))))
-      (when (file-regular-p asset) asset))))
+  "FILE in src/ (BASE), or else the file of the same name generated in build/
+\(fonts.css), or else the package's asset (book.css)."
+  (let ((rel (file-relative-name file base)))
+    (seq-find #'file-regular-p
+              (list file
+                    (expand-file-name rel (expand-file-name "../build" base))
+                    (org-easy-book--asset rel)))))
 
 (defun org-easy-book--publish (plist filename pub-dir)
   "Publish FILENAME as HTML, then every local file the HTML points to.
@@ -180,6 +374,9 @@ Only what a page uses is published, so stale files in the folder stay out."
   (interactive)
   (setq root (or root (org-easy-book-root)))
   (org-easy-book--load-local root)
+  (make-directory (expand-file-name "build" root) t)
+  (with-temp-file (expand-file-name "build/fonts.css" root)
+    (insert (org-easy-book--fonts-css root)))
   (let ((org-publish-project-alist (list (org-easy-book--web-project root))))
     (org-publish "org-easy-book" t))
   (message "Web page in %sdist/" root))
@@ -399,6 +596,8 @@ With the book's Python (its plots need Pillow), or dwebp, ImageMagick or sips."
         (dist (expand-file-name "dist" root)))
     (make-directory build t)
     (make-directory dist t)
+    (with-temp-file (expand-file-name "fonts.tex" build)
+      (insert (org-easy-book--fonts-tex root)))
     (dolist (webp (directory-files (expand-file-name "src" root) t "\\.webp\\'"))
       (let ((png (expand-file-name (concat (file-name-base webp) ".png") build)))
         (when (file-newer-than-file-p webp png)
