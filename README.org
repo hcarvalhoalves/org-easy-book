@@ -58,7 +58,6 @@ make venv      the Python environment of the code blocks (.venv)
 make web       dist/<name>.html and the files it uses
 make pdf       dist/<name>.pdf
 make all       both
-make install DEST=dir   copies dist/ to dir, to publish it
 make clean     removes build/ and dist/
 #+end_example
 

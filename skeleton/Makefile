@@ -25,13 +25,7 @@ venv: .venv/installed
 	.venv/bin/python -m pip install -q -r requirements.txt
 	touch $@
 
-# Copy dist/ wherever the book is published from: make install DEST=dir
-install: all
-	@test -n "$(DEST)" || { echo "usage: make install DEST=<directory>"; exit 1; }
-	mkdir -p $(DEST)
-	rsync -a --delete dist/ $(DEST)/
-
 clean:
 	rm -rf build dist
 
-.PHONY: all web pdf venv install clean
+.PHONY: all web pdf venv clean
