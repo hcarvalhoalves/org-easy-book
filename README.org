@@ -78,6 +78,20 @@ files and licenses in =src/fonts/=: WOFF2 for the web, OTF for print and the
 plots. Each file shows how to load them from there, so the book needs no
 installed fonts; =web.el= publishes the font files and their licenses.
 
+* A book's own additions
+
+The tooling files can stay as the template ships them. A book's own rules
+go in optional files at the root, loaded last when they exist:
+
+| File        | Loaded by           | For                                            |
+|-------------+---------------------+------------------------------------------------|
+| =local.mk=  | =Makefile=          | more targets and dependencies, =DEST=          |
+| =local.el=  | =book.el=           | =book-not-acronyms=, print export hooks        |
+| =local.tex= | =book-preamble.tex= | colors (=coverbg=, =coveraccent=), macros      |
+
+The web's additions go in a stylesheet of their own, linked after =book.css=
+(=--cover-bg= and =--cover-accent= set the cover colors).
+
 * Plot text at the caption size
 
 Every plot is shown at the same width on the page, so its text prints at

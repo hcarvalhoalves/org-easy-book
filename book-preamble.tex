@@ -176,3 +176,6 @@
 \counterwithout{footnote}{chapter}
 \interfootnotelinepenalty=10000
 \renewcommand{\footnotesize}{\fontsize{9}{11.5}\selectfont}
+
+% A book's own macros and settings (cover colors, say), if any
+\InputIfFileExists{../local.tex}{}{}

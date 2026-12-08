@@ -29,10 +29,10 @@ build/%.png: src/%.webp .venv/installed | build
 build dist:
 	mkdir -p $@
 
-build/$(NAME).tex: src/book.org book.el | build
+build/$(NAME).tex: src/book.org book.el $(wildcard local.el) | build
 	emacs --batch --eval '(package-initialize)' --load book.el --eval '(book-export)'
 
-build/$(NAME).pdf: build/$(NAME).tex book-preamble.tex fonts.tex $(PLOTS)
+build/$(NAME).pdf: build/$(NAME).tex book-preamble.tex fonts.tex $(wildcard local.tex) $(PLOTS)
 	cd build && latexmk -lualatex -interaction=nonstopmode -halt-on-error $(NAME).tex
 
 dist/$(NAME).pdf: build/$(NAME).pdf | dist
@@ -48,3 +48,6 @@ clean:
 	rm -rf build dist
 
 .PHONY: all web pdf venv install clean
+
+# A book's own rules, prerequisites and settings (DEST, say), if any
+-include local.mk

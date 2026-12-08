@@ -112,7 +112,7 @@ header.cover img { display: block; height: 100%; min-height: 0; width: auto; max
 @media screen and (max-aspect-ratio: 4/5) {
   header.cover { grid-template-columns: 1fr; position: relative; color: #fff; }
   header.cover img { position: absolute; inset: 0; width: 100%; max-width: none; }
-  .cover-panel { position: relative; padding: 4vh 6vw 8vh; background: linear-gradient(rgb(0 0 0 / 0.3), transparent 25%, transparent 50%, rgb(0 0 0 / 0.6)); }
+  .cover-panel { position: relative; padding: 4vh 6vw 8vh; background: linear-gradient(color-mix(in srgb, var(--cover-bg) 35%, transparent), transparent 25%, transparent 50%, color-mix(in srgb, var(--cover-bg) 70%, transparent)); }
   .cover-titles .title { font-size: clamp(2rem, 9vw, 3rem); }
 }
 

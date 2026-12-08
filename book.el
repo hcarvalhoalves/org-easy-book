@@ -175,6 +175,10 @@ bookmarks plain."
 
 (defvar book-root (file-name-directory (or load-file-name buffer-file-name)))
 
+;; A book's own export adjustments (more hooks and filters,
+;; `book-not-acronyms'), if any
+(load (expand-file-name "local.el" book-root) t)
+
 (defun book-export ()
   (find-file (expand-file-name "src/book.org" book-root))
   ;; build/<#+EXPORT_FILE_NAME>.tex, the name the Makefile reads too
