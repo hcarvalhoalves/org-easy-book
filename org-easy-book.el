@@ -307,6 +307,9 @@ passes their text to this filter with no backend, and it is left alone."
         (concat "\\[\n" (string-trim out) "\n\\]\n")
       out)))
 
+;; The B entry is in Org's export menu once the exporter is loaded
+;;;###autoload (with-eval-after-load 'ox (require 'org-easy-book))
+
 (defun org-easy-book--menu-web (&rest _) (org-easy-book-web))
 (defun org-easy-book--menu-pdf (&rest _) (org-easy-book-pdf))
 (defun org-easy-book--menu-all (&rest _) (org-easy-book-build))
