@@ -71,8 +71,11 @@ and LaTeX exports are not changed.
   =:HTML_CONTAINER_CLASS: front-matter= come before the chapters, and
   =back-matter= after them (afterword, appendices, references, colophon). The
   printed book's =\frontmatter=, =\mainmatter= and =\backmatter= follow them.
-- *Figures from code.* A Python block draws a figure and saves it with
-  =save()=; Org keeps the file as the block's result. The =:prologue= of
+- *Figures from code.* A Python block draws a figure with =new_figure()=
+  and returns it. Org saves it as the block's result, =NAME.webp=, which
+  Emacs shows and the web uses; a =NAME.pgf= is saved beside it, which print
+  typesets, its text in the book's LaTeX fonts. Name the blocks without
+  colons: the name is the file name. The =:prologue= of
   =book.org='s =#+PROPERTY= line loads =src/pageplot.py= before every block,
   with the plot fonts. Run blocks in Emacs (=C-c C-c=): the exports run no
   code, they use the saved results. =book.org='s file variables point Org
@@ -138,7 +141,7 @@ read from the serif's font file when the book ships one.
 * Plot text at the caption size
 
 Every plot is shown at the same width on the page, so its text prints at
-the same size only if every saved plot has the same content width: =save()=
+the same size only if every saved plot has the same content width: pageplot
 rescales each figure until it is 9 inches wide. The base font size then makes
 plot text print at the caption size:
 

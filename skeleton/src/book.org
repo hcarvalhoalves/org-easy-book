@@ -11,7 +11,7 @@
 #+BOOK_SANS_WEB: Helvetica Neue, Helvetica, Arial
 #+BOOK_MONO: Latin Modern Mono
 #+BOOK_MONO_WEB: Menlo, Consolas
-#+PROPERTY: header-args:python :results file :exports results :session py :cache yes :prologue (format "import numpy as np\nfrom pageplot import *\nsetup_book(serif=%S, sans=%S)" (org-easy-book-font "SERIF" "PLOT") (org-easy-book-font "SANS" "PLOT"))
+#+PROPERTY: header-args:python :results value graphics file :file-ext webp :exports results :session py :cache yes :prologue (format "import numpy as np\nfrom pageplot import *\nsetup_book(serif=%S, sans=%S)" (org-easy-book-font "SERIF" "PLOT") (org-easy-book-font "SANS" "PLOT"))
 #+html_doctype: html5
 #+options: html5-fancy:t html-preamble:nil html-postamble:nil title:nil toc:nil num:1
 #+html_head_extra: <link rel="stylesheet" href="fonts.css?v=1"/>
@@ -113,11 +113,11 @@ Footnotes are numbered through the book.[fn:notes] Links to other sections use t
 
 ** Figures from code
 
-A figure can be the result of a code block. The block runs in Emacs (=C-c C-c=), saves its image with =save()=, and Org keeps the file name as the block's result, under its caption. The exports run no code: they use the saved image.
+A figure can be the result of a code block. The block runs in Emacs (=C-c C-c=) and returns its figure; Org saves it under the block's name and shows it under the block. It is saved twice: as WebP, for Emacs and the web, and as PGF beside it, which the printed book typesets as vector drawing, its text in the book's fonts. The exports run no code: they use the saved files.
 
 The blocks need no imports for that: the prologue in the =#+PROPERTY= line at the top of this file runs =src/pageplot.py= before each one, and sets the plots' font from the book's.
 
-#+name: fig:waves
+#+name: waves
 #+begin_src python
 x = np.linspace(0, 4 * np.pi, 400)
 fig, ax = new_figure(figsize=(9, 4))
@@ -125,27 +125,27 @@ for k, label in [(0, 'undamped'), (0.15, 'damped, $k = 0.15$'), (0.4, 'damped, $
     ax.plot(x, np.exp(-k * x) * np.sin(2 * x), label=label)
 ax.set(xlabel='Time (s)', ylabel='Amplitude')
 ax.legend(loc='upper right')
-save(fig, 'waves.webp')
+fig
 #+end_src
 
 #+ATTR_HTML: :width 100%
 #+CAPTION: A plot made by the code block above. Its text prints at the size of this caption.
-#+RESULTS[a2c1174dd8528d9595830c8899a5f1dcd6a8322e]: fig:waves
+#+RESULTS[022fe131ed094680ebdef3ffb905d98be67b3381]: waves
 [[file:waves.webp]]
 
 Every plot is saved with the same content width, so its text prints at the same size as every other plot's. A smaller plot is saved narrower and shown narrower, at the same ratio, which keeps that size:
 
-#+name: fig:bars
+#+name: bars
 #+begin_src python
-fig, ax = new_figure(figsize=(6, 4))
+fig, ax = new_figure(figsize=(6, 4), width=6.3)   # 6.3 / 9 of the width: shown at 70%
 ax.bar(['A', 'B', 'C', 'D'], [3, 7, 5, 2], color='#4c72b0')
 ax.set(ylabel='Count')
-save(fig, 'bars.webp', width=6.3)   # 6.3 / 9 of the width: shown at 70%
+fig
 #+end_src
 
 #+ATTR_HTML: :width 70%
 #+CAPTION: A narrower plot, saved 6.3 inches wide and shown at 70% of the figure width.
-#+RESULTS[58399581f1ebfa794fe425767ee7d1fb8147fd84]: fig:bars
+#+RESULTS[5f2ab78ab435494ecf67cfca3ad6ae2e8be453b2]: bars
 [[file:bars.webp]]
 
 Images that are not plots work the same way, with =#+ATTR_HTML: :width= in % of the figure column or in px of its 828px; org-easy-book converts that width for print.
@@ -193,10 +193,15 @@ In print, acronyms like HTML, PDF and CSS are set in small caps. Runs of capital
 Code listings are set in the monospace font, wider than the text on the page:
 
 #+begin_src python :exports code :eval no
-def save(fig, filename, width=CONTENT_WIDTH):
-    fit_width(fig, width)
-    fig.savefig(filename, bbox_inches='tight', pad_inches=PAD)
-    return filename
+def fit_width(fig, width=CONTENT_WIDTH):
+    for _ in range(6):
+        fig.canvas.draw()
+        content = fig.get_tightbbox(fig.canvas.get_renderer()).width + 2 * PAD
+        k = width / content
+        if abs(k - 1) < 0.005:
+            break
+        w, h = fig.get_size_inches()
+        fig.set_size_inches(w * k, h * k)
 #+end_src
 
 * Afterword

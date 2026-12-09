@@ -106,7 +106,7 @@ Color names like YR, a plane like XZ.  A book sets it in its local.el."
         (if buffer (insert-buffer-substring buffer) (insert-file-contents file)))
       (goto-char (point-min))
       (while (re-search-forward "^[ \t]*#\\+BOOK_\\([A-Za-z_]+\\):[ \t]*\\(.*?\\)[ \t]*$" nil t)
-        (push (cons (upcase (match-string 1)) (match-string 2)) keywords)))
+        (push (cons (upcase (match-string 1)) (match-string-no-properties 2)) keywords)))
     (nreverse keywords)))
 
 ;;;###autoload
@@ -223,9 +223,7 @@ and every output to the role's own keyword.  Nil if none is set."
                       (org-easy-book--pick files 400 "normal")))
            (options
             (delq nil
-                  (list (concat "Path=" (file-name-as-directory
-                                              (file-relative-name (file-name-directory upright)
-                                                                  (expand-file-name "build" root))))
+                  (list (concat "Path=" (file-name-directory upright))
                         (let ((f (org-easy-book--pick files 700 "normal" 600)))
                           (when f (concat "BoldFont=" (file-name-nondirectory f))))
                         (unless cover
@@ -249,10 +247,16 @@ and every output to the role's own keyword.  Nil if none is set."
           (setq out (concat out (org-easy-book--tex-font
                                  command value root
                                  (mapconcat #'identity (delq nil (list features extra)) ", ")))))))
-    ;; The cover's title, in the sans; code listings, in the mono, unscaled
+    ;; The cover's title, in the sans; code listings, in the mono, unscaled;
+    ;; the text of PGF figures, in the plots' sans, unscaled: matplotlib
+    ;; sized it already
     (let ((sans (org-easy-book-font "SANS" "PDF" root))
-          (mono (org-easy-book-font "MONO" "PDF" root)))
+          (mono (org-easy-book-font "MONO" "PDF" root))
+          (plot (org-easy-book-font "SANS" "PLOT" root)))
       (concat out
+              (if plot
+                  (org-easy-book--tex-font "\\newfontfamily\\figurefont" plot root "")
+                "\\newcommand\\figurefont{\\sffamily}\n")
               (if sans
                   (org-easy-book--tex-font "\\newfontfamily\\coverfont" sans root "" t)
                 "\\newcommand\\coverfont{\\sffamily}\n")
@@ -380,6 +384,14 @@ Only what a page uses is published, so stale files in the folder stay out."
   (let ((org-publish-project-alist (list (org-easy-book--web-project root))))
     (org-publish "org-easy-book" t))
   (message "Web page in %sdist/" root))
+
+;;;; Figures
+;;
+;; A figure block returns its matplotlib figure, which pageplot saves twice
+;; (src/pageplot.py): x.webp, the block's result, which Emacs shows and the
+;; web publishes, and x.pgf beside it, LaTeX drawing code whose text is set
+;; in \figurefont.  Print uses the PGF (`org-easy-book--link'), read from
+;; src/ (\input@path in book-preamble.tex).
 
 
 ;;;; The printed book
@@ -518,9 +530,21 @@ passes their text to this filter with no backend, and it is left alone."
         (?p "PDF, in dist/" org-easy-book--menu-pdf)
         (?a "Both" org-easy-book--menu-all)))
   :translate-alist '((bold . org-easy-book--bold)
+                     (link . org-easy-book--link)
                      (latex-environment . org-easy-book--latex-environment))
   :filters-alist '((:filter-final-output . org-easy-book--wide)
                    (:filter-plain-text . org-easy-book--acronyms)))
+
+(defun org-easy-book--link (link desc info)
+  "A figure block's result, x.webp, prints from x.pgf, saved beside it."
+  (let* ((path (org-element-property :path link))
+         (pgf (and (equal (org-element-property :type link) "file")
+                   (string-suffix-p ".webp" path)
+                   (concat (file-name-sans-extension path) ".pgf"))))
+    (when (and pgf (file-exists-p (expand-file-name
+                                   pgf (file-name-directory (plist-get info :input-file)))))
+      (org-element-put-property link :path pgf))
+    (org-latex-link link desc info)))
 
 (defun org-easy-book--preamble (root)
   "The book's own book-preamble.tex, or the package's."
@@ -538,7 +562,7 @@ passes their text to this filter with no backend, and it is left alone."
            (org-latex-default-figure-position "htbp")
            (org-latex-image-default-width "\\widewidth")
            ;; WebP plots count as images (the filter points them to PNGs)
-           (org-latex-inline-image-rules '(("file" . "\\.\\(pdf\\|jpe?g\\|png\\|webp\\)\\'")))
+           (org-latex-inline-image-rules '(("file" . "\\.\\(pdf\\|jpe?g\\|png\\|webp\\|pgf\\)\\'")))
            (org-latex-hyperref-template "\\hypersetup{pdfauthor={%a}, pdftitle={%t}, pdfcreator={%c}}\n")
            (org-latex-classes
             (cons `("org-easy-book"
@@ -600,7 +624,8 @@ With the book's Python (its plots need Pillow), or dwebp, ImageMagick or sips."
       (insert (org-easy-book--fonts-tex root)))
     (dolist (webp (directory-files (expand-file-name "src" root) t "\\.webp\\'"))
       (let ((png (expand-file-name (concat (file-name-base webp) ".png") build)))
-        (when (file-newer-than-file-p webp png)
+        (when (and (file-newer-than-file-p webp png)
+                   (not (file-exists-p (concat (file-name-sans-extension webp) ".pgf"))))
           (org-easy-book--webp-to-png webp png root))))
     (let* ((tex (org-easy-book--export-tex root build))
            (pdf (concat (file-name-sans-extension tex) ".pdf")))

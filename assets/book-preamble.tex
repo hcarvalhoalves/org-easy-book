@@ -39,6 +39,7 @@
 % ── Graphics, color and links
 \usepackage{graphicx}
 \graphicspath{{./}{../src/}}              % converted plots here, photos in the source
+\makeatletter\def\input@path{{../src/}}\makeatother % \input: figures' PGF
 \usepackage{xcolor}
 \usepackage{tikz}
 \usetikzlibrary{fadings}

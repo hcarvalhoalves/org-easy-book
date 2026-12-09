@@ -6,12 +6,12 @@ book.org's #+BOOK_ keywords. A block then only draws:
 
     fig, ax = new_figure(figsize=(8, 5))
     ...
-    save(fig, 'plot.webp')            # content exactly CONTENT_WIDTH wide
+    fig                               # Org saves it: content CONTENT_WIDTH wide
 
 Every figure is shown at the same width on the page. Text in the plots then
 looks the same size in all of them only if each saved figure's content has
-the same physical width (save() sees to it), and it matches the captions
-only if the font size accounts for how much the figure is scaled on the
+the same physical width (BookFigure.savefig() sees to it), and it matches
+the captions only if the font size accounts for how much the figure is scaled on the
 page (setup_book() sees to it).
 """
 import dataclasses
@@ -20,22 +20,23 @@ import re
 import struct
 import subprocess
 import warnings
-from functools import lru_cache
+from functools import lru_cache, partial
 from pathlib import Path
 
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
+from matplotlib.figure import Figure
 
 __all__ = ['DPI', 'CONTENT_WIDTH', 'PAD', 'setup_book', 'setup', 'register_fonts',
-           'font_size', 'new_figure', 'fit_width', 'save', 'plt']
+           'font_size', 'new_figure', 'fit_width', 'plt']
 
 # Figures are shown up to about 1350 CSS px wide on a large screen; at 250
 # DPI a 9-inch figure is 2250 px, sharp at that width on high-density displays
 DPI = 250
 
-# The width, in inches, of every saved figure's content (save() below)
+# The width, in inches, of every saved figure's content (fit_width())
 CONTENT_WIDTH = 9.0
 PAD = 0.1   # savefig's pad_inches around the tight bounding box
 
@@ -108,6 +109,10 @@ def _font_files(font):
     raise FileNotFoundError(f'Font not found: {font}')
 
 
+# The plots' sans font files, for the PGF's LaTeX: set by setup_book()
+_BOOK = {}
+
+
 def setup_book(serif=None, sans=None, caption_pt=9, page_width_mm=150):
     """Plot text in the book's sans, printed at the size of the captions.
 
@@ -122,7 +127,7 @@ def setup_book(serif=None, sans=None, caption_pt=9, page_width_mm=150):
     - sans scale: the serif's x-height over the sans's, from the font files
     - figure width on the page: 150mm, the wide block (125mm text block
       + \\wideextra 25mm), which plots fill
-    - CONTENT_WIDTH: 9in, the width save() gives every plot
+    - CONTENT_WIDTH: 9in, the width every plot is saved at
     """
     family, scale = ['DejaVu Sans'], 1.0
     if sans:
@@ -138,6 +143,7 @@ def setup_book(serif=None, sans=None, caption_pt=9, page_width_mm=150):
             else:
                 warnings.warn('No x-height in the font files: plot text unscaled')
     setup(font_size=font_size(caption_pt, scale, page_width_mm), family=family)
+    _BOOK['sans_files'] = _font_files(sans) if sans else None
 
 
 def font_size(caption_pt, sans_scale, page_width_mm, content_width_in=CONTENT_WIDTH):
@@ -191,9 +197,70 @@ def setup(font_size, family, math=True, math_fallback='cm'):
     plt.rcParams.update(params)
 
 
-def new_figure(figsize=(8, 8), dpi=DPI):
-    """A figure and its axes, on white."""
+class BookFigure(Figure):
+    """A figure a code block returns: Org saves it to the block's result file,
+    x.webp, which Emacs shows and the web publishes; savefig() also writes
+    x.pgf beside it, which the printed book typesets, its text in the book's
+    \\figurefont. Both at the same content width (fit_width())."""
+
+    width = CONTENT_WIDTH
+
+    def savefig(self, fname, **kwargs):
+        if not str(fname).endswith('.webp'):
+            return super().savefig(fname, **kwargs)
+        fit_width(self, self.width)
+        options = dict(bbox_inches='tight', pad_inches=PAD, facecolor='white')
+        super().savefig(fname, **options)
+        pgf = Path(fname).with_suffix('.pgf')
+        # In the PGF, text is LaTeX: escape what plain text may hold
+        # ponytail: & and # only; _ { } ~ \\ outside $...$ would break too
+        texts = {t: t.get_text() for t in self.findobj(matplotlib.text.Text)}
+        for t, text in texts.items():
+            t.set_text(text.replace('&', r'\&').replace('#', r'\#'))
+        try:
+            # Its text measured with the plots' sans, unscaled, as
+            # \\figurefont sets it in print
+            with matplotlib.rc_context({'pgf.texsystem': 'lualatex', 'pgf.rcfonts': False,
+                                        'pgf.preamble': _pgf_preamble()}):
+                super().savefig(pgf, backend='pgf', **options)
+        finally:
+            for t, text in texts.items():
+                t.set_text(text)
+        # Self-contained: the book's \\figurefont (unscaled plot sans), if
+        # defined, and the \\mathdefault matplotlib's text calls
+        pgf.write_text('\\begingroup\\providecommand\\mathdefault[1]{#1}'
+                       '\\csname figurefont\\endcsname%\n'
+                       + pgf.read_text() + '\\endgroup%\n')
+        plt.close(self)
+
+
+def _pgf_preamble():
+    """LaTeX's main font for measuring the PGF's text: the plots' sans."""
+    files = _BOOK.get('sans_files')
+    if not files:
+        return ''
+    face = lambda weight, style: next(
+        (Path(f).name for f in files if _face(f) == (weight, style)), None)
+    upright = Path(_upright(files))
+    options = [f'Path={upright.parent}/'] + [
+        f'{key}={name}' for key, name in [('BoldFont', face(700, 'normal')),
+                                          ('ItalicFont', face(400, 'italic')),
+                                          ('BoldItalicFont', face(700, 'italic'))] if name]
+    return '\\usepackage{fontspec}\n\\setmainfont{%s}[%s]' % (upright.name, ', '.join(options))
+
+
+# Every pyplot figure is a BookFigure, plt.subplots()'s too (it calls
+# pyplot's figure())
+plt.figure = partial(plt.figure, FigureClass=BookFigure)
+
+
+def new_figure(figsize=(8, 8), dpi=DPI, width=CONTENT_WIDTH):
+    """A figure and its axes, on white. A block that returns the figure gets
+    it saved as WebP and PGF, at WIDTH inches of content: a narrower
+    width gives a smaller plot with the same text size, if the page shows it at
+    width / CONTENT_WIDTH of the full width (6.3 in → 70%)."""
     fig, ax = plt.subplots(figsize=figsize, dpi=dpi)
+    fig.width = width
     fig.patch.set_facecolor('white')
     ax.set_facecolor('white')
     return fig, ax
@@ -211,13 +278,3 @@ def fit_width(fig, width=CONTENT_WIDTH):
         w, h = fig.get_size_inches()
         fig.set_size_inches(w * k, h * k)
 
-
-def save(fig, filename, width=CONTENT_WIDTH):
-    """Save at a fixed content width and close the figure; return FILENAME
-    (an Org code block can return it as its result). A narrower width gives a
-    smaller plot with the same text size, if the page shows it at
-    width / CONTENT_WIDTH of the full width (6.3 in → 70%)."""
-    fit_width(fig, width)
-    fig.savefig(filename, bbox_inches='tight', pad_inches=PAD, facecolor='white')
-    plt.close(fig)
-    return filename
