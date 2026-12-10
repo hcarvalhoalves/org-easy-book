@@ -120,6 +120,63 @@ and every output to the role's own keyword.  Nil if none is set."
                       (when (equal output "PLOT") (list (format "%s_PDF" role)))
                       (list role)))))
 
+;;;###autoload
+(defun org-easy-book-python (&optional root)
+  "Python run before every code block: pageplot (the package's), with the
+book's plot fonts.  book.org's #+PROPERTY line sets it as :prologue."
+  (let ((dir (expand-file-name "assets" org-easy-book-dir)))
+    (format "import sys
+if %S not in sys.path: sys.path.insert(0, %S)
+import numpy as np
+from pageplot import *
+setup_book(serif=%S, sans=%S)"
+            dir dir
+            (org-easy-book-font "SERIF" "PLOT" root)
+            (org-easy-book-font "SANS" "PLOT" root))))
+
+;;;###autoload
+(defun org-easy-book-venv (&optional root)
+  "Install the book's requirements.txt in its .venv, made if missing.
+The code blocks run in it (book.org's file variables).  Opening a book's
+.org file runs it when .venv is missing or requirements.txt has changed."
+  (interactive)
+  (setq root (or root (org-easy-book-root)))
+  (message "Installing the code blocks' Python packages in .venv...")
+  (org-easy-book--run root "python3" "-m" "venv" ".venv")
+  (org-easy-book--run root (expand-file-name ".venv/bin/python" root)
+                      "-m" "pip" "install" "-q" "-r" "requirements.txt")
+  ;; What was installed, for `org-easy-book--check-venv'
+  (copy-file (expand-file-name "requirements.txt" root)
+             (expand-file-name ".venv/requirements.txt" root) t)
+  (message "Python packages installed in %s.venv" (file-name-as-directory root)))
+
+(defun org-easy-book--file-string (file)
+  (and (file-exists-p file)
+       (with-temp-buffer (insert-file-contents file) (buffer-string))))
+
+(defvar org-babel-python-command)
+
+;;;###autoload
+(defun org-easy-book--check-venv ()
+  "Run `org-easy-book-venv' for an org-easy-book file that needs it.
+That is an Org file whose blocks run (org-easy-book-python), in the .venv
+its file variables point to, when that .venv is missing or was installed
+from another requirements.txt."
+  (when-let* (((not noninteractive))
+              ((derived-mode-p 'org-mode))
+              ((local-variable-p 'org-babel-python-command))
+              ((string-match "\\`\\(.*/\\)?\\.venv/bin/python\\'" org-babel-python-command))
+              (root (expand-file-name (or (match-string 1 org-babel-python-command) "")))
+              ((save-excursion
+                 (goto-char (point-min))
+                 (search-forward ":prologue (org-easy-book-python)" nil t)))
+              (reqs (org-easy-book--file-string (expand-file-name "requirements.txt" root)))
+              ((not (and (file-executable-p (expand-file-name ".venv/bin/python" root))
+                         (equal reqs (org-easy-book--file-string
+                                      (expand-file-name ".venv/requirements.txt" root)))))))
+    (org-easy-book-venv root)))
+;;;###autoload (add-hook 'hack-local-variables-hook #'org-easy-book--check-venv)
+
 (defun org-easy-book--path-p (value)
   "Non-nil if VALUE names font files rather than an installed font."
   (string-match-p "/\\|\\*\\|\\.\\(otf\\|ttf\\|woff2?\\)\\'" value))
@@ -287,6 +344,7 @@ and every output to the role's own keyword.  Nil if none is set."
         (goto-char (point-min))
         (while (search-forward (car rep) nil t)
           (replace-match (cdr rep) t t))))
+    (org-easy-book-venv dir)
     (when (called-interactively-p 'any)
       (find-file book))
     dir))
@@ -388,7 +446,7 @@ Only what a page uses is published, so stale files in the folder stay out."
 ;;;; Figures
 ;;
 ;; A figure block returns its matplotlib figure, which pageplot saves twice
-;; (src/pageplot.py): x.webp, the block's result, which Emacs shows and the
+;; (assets/pageplot.py): x.webp, the block's result, which Emacs shows and the
 ;; web publishes, and x.pgf beside it, LaTeX drawing code whose text is set
 ;; in \figurefont.  Print uses the PGF (`org-easy-book--link'), read from
 ;; src/ (\input@path in book-preamble.tex).
@@ -484,8 +542,7 @@ Only what a page uses is published, so stale files in the folder stay out."
                   "\\\\texttt{\\(https?:[^}]*\\)}"
                   (lambda (m) (concat "\\url{" (string-replace "\\_" "_" (match-string 1 m)) "}"))
                   output t t))
-    ;; Plots are converted from WebP, which LaTeX cannot read
-    (replace-regexp-in-string "\\.webp}" ".png}" output t t)))
+    output))
 
 (defun org-easy-book--acronyms (text backend _info)
   "Wrap every run of two or more capitals in the prose in \\acro.
@@ -536,7 +593,8 @@ passes their text to this filter with no backend, and it is left alone."
                    (:filter-plain-text . org-easy-book--acronyms)))
 
 (defun org-easy-book--link (link desc info)
-  "A figure block's result, x.webp, prints from x.pgf, saved beside it."
+  "A figure block's result, x.webp, prints from x.pgf, saved beside it.
+A WebP without its PGF is used as is."
   (let* ((path (org-element-property :path link))
          (pgf (and (equal (org-element-property :type link) "file")
                    (string-suffix-p ".webp" path)
@@ -561,7 +619,6 @@ passes their text to this filter with no backend, and it is left alone."
            (org-latex-src-block-backend 'verbatim)
            (org-latex-default-figure-position "htbp")
            (org-latex-image-default-width "\\widewidth")
-           ;; WebP plots count as images (the filter points them to PNGs)
            (org-latex-inline-image-rules '(("file" . "\\.\\(pdf\\|jpe?g\\|png\\|webp\\|pgf\\)\\'")))
            (org-latex-hyperref-template "\\hypersetup{pdfauthor={%a}, pdftitle={%t}, pdfcreator={%c}}\n")
            (org-latex-classes
@@ -598,18 +655,6 @@ passes their text to this filter with no backend, and it is left alone."
           (display-buffer (current-buffer)))
         (error "%s failed (output in *org-easy-book*)" program)))))
 
-(defun org-easy-book--webp-to-png (webp png root)
-  "Convert WEBP to PNG: LaTeX reads no WebP.
-With the book's Python (its plots need Pillow), or dwebp, ImageMagick or sips."
-  (let ((python (expand-file-name ".venv/bin/python" root)))
-    (apply #'org-easy-book--run nil
-           (cond ((file-executable-p python)
-                  (list python "-c" "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[2])" webp png))
-                 ((executable-find "dwebp") (list "dwebp" "-quiet" webp "-o" png))
-                 ((executable-find "magick") (list "magick" webp png))
-                 ((executable-find "sips") (list "sips" "-s" "format" "png" webp "--out" png))
-                 (t (user-error "Can't convert WebP to PNG: make venv, or install dwebp or ImageMagick"))))))
-
 ;;;###autoload
 (defun org-easy-book-pdf (&optional root)
   "Typeset the book at ROOT (or the current one) as a PDF, in dist/."
@@ -622,11 +667,6 @@ With the book's Python (its plots need Pillow), or dwebp, ImageMagick or sips."
     (make-directory dist t)
     (with-temp-file (expand-file-name "fonts.tex" build)
       (insert (org-easy-book--fonts-tex root)))
-    (dolist (webp (directory-files (expand-file-name "src" root) t "\\.webp\\'"))
-      (let ((png (expand-file-name (concat (file-name-base webp) ".png") build)))
-        (when (and (file-newer-than-file-p webp png)
-                   (not (file-exists-p (concat (file-name-sans-extension webp) ".pgf"))))
-          (org-easy-book--webp-to-png webp png root))))
     (let* ((tex (org-easy-book--export-tex root build))
            (pdf (concat (file-name-sans-extension tex) ".pdf")))
       (org-easy-book--run build "latexmk" "-lualatex" "-interaction=nonstopmode"

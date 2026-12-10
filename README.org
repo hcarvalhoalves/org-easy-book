@@ -14,8 +14,8 @@ A sample PDF is attached to the [[https://github.com/hcarvalhoalves/org-easy-boo
 - Emacs 28 or later, with Org 9.6 or later
 - TeX Live: LuaLaTeX, =latexmk=, memoir and the TeX Gyre and Latin Modern
   fonts (the sample's placeholder font stack)
-- Python 3, for the code blocks that draw the figures (=make venv= installs
-  numpy and Matplotlib)
+- Python 3, for the code blocks that draw the figures (a new book installs
+  numpy and Matplotlib in its =.venv=)
 
 * Install
 
@@ -34,10 +34,11 @@ or from the GitHub mirror: =(package-vc-install "https://github.com/hcarvalhoalv
 | Path               | What                                                    |
 |--------------------+---------------------------------------------------------|
 | =src/book.org=     | the book                                                |
-| =src/=             | its images, =pageplot.py= (the plots' setup), =fonts/=  |
+| =src/=             | its images and =fonts/=                                 |
 | =requirements.txt= | the Python packages of the code blocks                  |
+| =.venv/=           | the Python they run in, with those packages             |
 | =Makefile=         | the exports from a shell                                |
-| =build/=           | intermediate files: PNGs for LaTeX, the =.tex=          |
+| =build/=           | intermediate files: the =.tex= and its aux files        |
 | =dist/=            | the result: the web page with the files it uses, the PDF |
 
 * Export
@@ -54,7 +55,6 @@ The commands =org-easy-book-web=, =org-easy-book-pdf= and
 =org-easy-book-build= do the same. From a shell:
 
 #+begin_example
-make venv      the Python environment of the code blocks (.venv)
 make web       dist/<name>.html and the files it uses
 make pdf       dist/<name>.pdf
 make all       both
@@ -75,11 +75,14 @@ and LaTeX exports are not changed.
   and returns it. Org saves it as the block's result, =NAME.webp=, which
   Emacs shows and the web uses; a =NAME.pgf= is saved beside it, which print
   typesets, its text in the book's LaTeX fonts. Name the blocks without
-  colons: the name is the file name. The =:prologue= of
-  =book.org='s =#+PROPERTY= line loads =src/pageplot.py= before every block,
-  with the plot fonts. Run blocks in Emacs (=C-c C-c=): the exports run no
-  code, they use the saved results. =book.org='s file variables point Org
-  to =.venv=.
+  colons: the name is the file name. The =:prologue= of =book.org='s
+  =#+PROPERTY= line, =(org-easy-book-python)=, loads the package's
+  =assets/pageplot.py= before every block, with the plot fonts. Run blocks
+  in Emacs (=C-c C-c=): the exports run no code, they use the saved
+  results. =book.org='s file variables point Org to =.venv=, which
+  =org-easy-book-new= makes from =requirements.txt=. Opening a book's
+  =.org= file makes it again when it's missing (a fresh clone) or
+  =requirements.txt= has changed.
 - *Figure widths.* =#+ATTR_HTML: :width= in % of the figure column, or px of
   its 828px. The PDF export converts it for print.
 - *Index.* Terms in bold where they are defined, and definition-list terms.
@@ -149,7 +152,7 @@ plot text print at the caption size:
 font size = caption size × sans scale / (figure width on page / 9in)
 #+end_example
 
-=setup_book()= in =src/pageplot.py= computes it: the sans scale is the
+=setup_book()= in =assets/pageplot.py= computes it: the sans scale is the
 serif's x-height over the sans's, read from their font files as print scales
 the sans. An installed font is found as Matplotlib finds it, or else as
 LuaLaTeX does (=luaotfload-tool=), so the plots use the file print uses.
@@ -160,8 +163,8 @@ LuaLaTeX does (=luaotfload-tool=), so the plots use the file print uses.
   =.py= file as a script instead of sending it.
 - The web page loads its stylesheets with a =?v== version: raise it when
   they change, so browsers fetch the new ones.
-- PDF export converts WebP plots to PNG with the book's =.venv= Python, or
-  =dwebp=, ImageMagick or macOS's =sips=, whichever it finds first.
+- A WebP prints from the PGF its figure block saves beside it. Without one
+  it goes to LaTeX as is.
 
 * Development
 

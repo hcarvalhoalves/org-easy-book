@@ -1,5 +1,5 @@
 # src/    the book: .org pages, images, styles, fonts, plotting code
-# build/  intermediate files: PNGs converted for LaTeX, the .tex and its aux files
+# build/  intermediate files: the .tex and its aux files
 # dist/   the result: the web page with the files it uses, and the PDF
 #
 # The exports are org-easy-book's (Emacs package): C-c C-e B in Emacs does
@@ -16,16 +16,7 @@ web:
 pdf:
 	$(BOOK) org-easy-book-pdf
 
-# The Python environment the code blocks run in (book.org's file variables)
-# (.venv/bin/python is a link to the system's Python, so a stamp file marks
-# the install)
-venv: .venv/installed
-.venv/installed: requirements.txt
-	python3 -m venv .venv
-	.venv/bin/python -m pip install -q -r requirements.txt
-	touch $@
-
 clean:
 	rm -rf build dist
 
-.PHONY: all web pdf venv clean
+.PHONY: all web pdf clean

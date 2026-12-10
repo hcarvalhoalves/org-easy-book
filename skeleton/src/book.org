@@ -11,7 +11,7 @@
 #+BOOK_SANS_WEB: Helvetica Neue, Helvetica, Arial
 #+BOOK_MONO: Latin Modern Mono
 #+BOOK_MONO_WEB: Menlo, Consolas
-#+PROPERTY: header-args:python :results value graphics file :file-ext webp :exports results :session py :cache yes :prologue (format "import numpy as np\nfrom pageplot import *\nsetup_book(serif=%S, sans=%S)" (org-easy-book-font "SERIF" "PLOT") (org-easy-book-font "SANS" "PLOT"))
+#+PROPERTY: header-args:python :results value graphics file :file-ext webp :exports results :session py :cache yes :prologue (org-easy-book-python)
 #+html_doctype: html5
 #+options: html5-fancy:t html-preamble:nil html-postamble:nil title:nil toc:nil num:1
 #+html_head_extra: <link rel="stylesheet" href="fonts.css?v=1"/>
@@ -115,7 +115,7 @@ Footnotes are numbered through the book.[fn:notes] Links to other sections use t
 
 A figure can be the result of a code block. The block runs in Emacs (=C-c C-c=) and returns its figure; Org saves it under the block's name and shows it under the block. It is saved twice: as WebP, for Emacs and the web, and as PGF beside it, which the printed book typesets as vector drawing, its text in the book's fonts. The exports run no code: they use the saved files.
 
-The blocks need no imports for that: the prologue in the =#+PROPERTY= line at the top of this file runs =src/pageplot.py= before each one, and sets the plots' font from the book's.
+The blocks need no imports for that: the prologue in the =#+PROPERTY= line at the top of this file runs org-easy-book's =pageplot.py= before each one, and sets the plots' font from the book's.
 
 #+name: waves
 #+begin_src python
@@ -158,7 +158,6 @@ Images that are not plots work the same way, with =#+ATTR_HTML: :width= in % of 
 | =make web=   | the web page and its files, in =dist/=     |
 | =make pdf=   | the printed book, in =dist/=              |
 | =make all=   | both                                      |
-| =make venv=  | the Python environment of the code blocks |
 | =make clean= | removes =build/= and =dist/=              |
 
 ** Math

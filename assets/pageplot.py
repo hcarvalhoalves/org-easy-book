@@ -40,8 +40,8 @@ DPI = 250
 CONTENT_WIDTH = 9.0
 PAD = 0.1   # savefig's pad_inches around the tight bounding box
 
-# Font files are named relative to book.org, which is beside this module
-BOOK_DIR = Path(__file__).parent
+# Font files are named relative to book.org, where Org runs the session
+BOOK_DIR = Path.cwd()
 
 # Weight names, compound ones first (semibold before bold)
 _WEIGHTS = [('extralight', 200), ('ultralight', 200), ('semibold', 600), ('demibold', 600),
